@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es-EC">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acopio Manabí · Dónde donar</title>
+<meta name="description" content="Directorio verificado por teléfono de centros de acopio en Manabí. Llame antes de ir.">
+<meta name="theme-color" content="#E97006">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/isotipo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/roboto-300.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Roboto;font-weight:300;font-display:swap;src:url(fonts/roboto-300.woff2) format("woff2")}
+@font-face{font-family:Roboto;font-weight:700;font-display:swap;src:url(fonts/roboto-700.woff2) format("woff2")}
+:root{--or:#E97006;--ol:#C8BF83;--cr:#F7F7ED;--nk:#000;--line:#d9d6bd}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cr);color:var(--nk);font:300 17px/1.6 Roboto,system-ui,sans-serif}
+.w{max-width:46rem;margin:0 auto;padding:0 1rem}
+h1,h2,h3{font-weight:700;line-height:1.25;margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid #000;outline-offset:2px}
+header{background:linear-gradient(135deg,var(--ol),var(--or));padding:.9rem 0 1.1rem;position:relative}
+.logo{position:absolute;top:.7rem;right:1rem;font-weight:700;font-size:1.5rem;letter-spacing:-.02em;color:#fff;line-height:1}
+header h1{font-size:1.75rem;padding-right:5rem;margin-top:.2rem}
+header p{margin:.4rem 0 0;max-width:34rem}
+.sos{display:flex;align-items:center;gap:.75rem;margin-top:.9rem;background:var(--cr);border:2px solid #000;border-radius:8px;padding:.4rem .5rem .4rem .8rem;min-height:44px}
+.sos span{flex:1;font-size:.95rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:.4rem 1rem;border:2px solid #000;border-radius:8px;background:var(--cr);color:#000;font:700 1rem Roboto,sans-serif;text-decoration:none;cursor:pointer}
+.btn.p{background:var(--or)}
+.btn.k{background:#000;color:var(--cr)}
+.avisos{background:var(--ol);color:#000;border-bottom:2px solid #000}
+.avisos ul{list-style:none;margin:0;padding:.5rem 1rem;max-width:46rem;margin:0 auto}
+.avisos li{padding:.2rem 0}.avisos li:before{content:"Aviso · ";font-weight:700}
+.ctl{padding:1rem 0 .5rem}
+.ctl label{display:block;font-weight:700;font-size:.9rem;margin:.6rem 0 .2rem}
+input[type=search],select{width:100%;min-height:44px;padding:.4rem .6rem;font:300 1rem Roboto,sans-serif;background:var(--cr);color:#000;border:2px solid #000;border-radius:8px}
+.row{display:grid;gap:.5rem}
+@media(min-width:36rem){.row.three{grid-template-columns:1fr 1fr 1fr}.row.two{grid-template-columns:1fr 1fr}}
+.chips{display:flex;gap:.4rem;overflow-x:auto;padding:.6rem 0;-webkit-overflow-scrolling:touch}
+.chip{flex:none;min-height:44px;padding:.2rem .9rem;border:2px solid #000;border-radius:99px;background:var(--cr);font:300 .95rem Roboto,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:#000;color:var(--cr);font-weight:700}
+.loc{font-size:.95rem;margin:.4rem 0}.loc button{background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:.6rem .3rem;min-height:44px}
+.sw{display:flex;align-items:center;gap:.6rem;min-height:44px;margin-top:.3rem}
+.sw input{width:24px;height:24px}
+#cnt{font-weight:700;margin:.8rem 0 .4rem}
+.card{background:var(--cr);border:2px solid #000;border-radius:10px;padding:.9rem 1rem;margin:0 0 .8rem;break-inside:avoid}
+.card h3{font-size:1.2rem}
+.meta{font-size:.9rem;margin:.1rem 0 .5rem}
+.tag{display:inline-block;font:700 .8rem/1 Roboto,sans-serif;padding:.35rem .55rem;border:2px solid #000;border-radius:6px;letter-spacing:.03em;text-transform:uppercase;margin:0 .4rem .4rem 0}
+.tag.v{background:#000;color:var(--cr)}
+.tag.c{background:var(--ol);color:#000}
+.dist{font-weight:700}
+.card dl{margin:.4rem 0;display:grid;grid-template-columns:auto 1fr;gap:.15rem .7rem;font-size:.95rem}
+.card dt{font-weight:700}.card dd{margin:0}
+.need b{display:block;font-size:.85rem;text-transform:uppercase;letter-spacing:.03em;margin-top:.5rem}
+.need .u{font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
+.src{font-size:.85rem;margin-top:.6rem;border-top:1px solid var(--line);padding-top:.4rem}
+.grp{font-weight:700;margin:1.2rem 0 .4rem;padding-top:.6rem;border-top:2px solid #000}
+.empty{border:2px dashed #000;border-radius:10px;padding:1rem;margin:1rem 0}
+section.i{padding:1.2rem 0;border-top:2px solid #000}
+section.i h2{font-size:1.3rem;margin-bottom:.4rem}
+section.i ul{padding-left:1.2rem;margin:.3rem 0}
+.sub{background:var(--ol);padding:.7rem 1rem;border-radius:8px;margin:.8rem 0}
+footer{background:var(--cr);border-top:2px solid #000;padding:1.2rem 0 2rem;font-size:.9rem;overflow:hidden;position:relative}
+footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weight:700}
+.vis{position:absolute;left:-9999px}
+#stale{background:#000;color:var(--cr);padding:.5rem 1rem;display:none}
+@media print{
+ body{font-size:11pt;background:#fff;color:#000}
+ header{background:none;border-bottom:2px solid #000}.logo{color:#000}
+ .acts,.ctl,.sos,#stale,.noprint,.btn,.chips,footer .nopr{display:none!important}
+ .card{border:1px solid #000}.avisos{background:none}
+ a[href^=tel]:after{content:""}
+}
+</style>
+</head>
+<body>
+<div id="stale" role="status"></div>
+<header>
+ <div class="w">
+  <span class="logo" aria-label="elize">elize</span>
+  <h1>Acopio Manabí</h1>
+  <p>Dónde donar en la emergencia. Cada punto indica si fue verificado por teléfono.</p>
+  <div class="sos"><span>Emergencias</span><a class="btn k" href="tel:911">Llamar al 911</a></div>
+ </div>
+</header>
+<div class="avisos" id="avisos" hidden role="region" aria-label="Avisos"><ul id="avl"></ul></div>
+
+<main class="w">
+ <div class="ctl noprint">
+  <button class="btn p" id="geo" type="button">Ver los más cercanos</button>
+  <div class="loc" id="loc" hidden></div>
+  <label for="q">Buscar por nombre, cantón, dirección o artículo</label>
+  <input id="q" type="search" autocomplete="off" placeholder="Ejemplo: cloro, San Vicente">
+  <div class="row three" id="sel">
+   <div><label for="sp">Provincia</label><select id="sp"><option value="">Todas</option></select></div>
+   <div><label for="sc">Cantón</label><select id="sc" disabled><option value="">Todos</option></select></div>
+   <div><label for="sr">Parroquia</label><select id="sr" disabled><option value="">Todas</option></select></div>
+  </div>
+  <div class="row two">
+   <div><label for="rd">Radio de búsqueda</label><select id="rd"><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option><option value="0">Toda la provincia</option></select></div>
+   <div class="sw"><input type="checkbox" id="ov"><label for="ov" style="margin:0">Solo verificados</label></div>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por cantón"></div>
+ </div>
+ <p id="cnt" role="status" aria-live="polite"></p>
+ <div id="list"></div>
+ <noscript><!--NS--><!--/NS--></noscript>
+
+ <section class="i" id="donar">
+  <h2>Qué donar</h2>
+  <p><b>Sirve:</b> agua embotellada, alimentos no perecibles, cloro, palas, botas de caucho, guantes, colchones, cobijas, pañales, kits de higiene, medicinas básicas.</p>
+  <p><b>No sirve:</b> ropa usada en mal estado, comida preparada, medicinas vencidas, objetos rotos.</p>
+  <p class="sub"><b>Llame antes de ir.</b> Cada punto cambia lo que necesita durante el día.</p>
+ </section>
+ <section class="i noprint" id="reportar">
+  <h2>Reportar un punto o una corrección</h2>
+  <p>Si conoce un centro de acopio que no aparece, o un dato que cambió, envíelo por WhatsApp. Una persona lo llama antes de publicarlo.</p>
+  <button class="btn p" id="rep" type="button">Reportar por WhatsApp</button>
+  <button class="btn" id="shr" type="button">Compartir este enlace</button>
+ </section>
+ <section class="i" id="metodo">
+  <h2>Cómo verificamos</h2>
+  <p>No reemplazamos a las autoridades. Ordenamos la información que ya circula.</p>
+  <ul>
+   <li><b>Verificado:</b> una persona llamó o visitó el punto y registró la fecha y la fuente. Una verificación de más de 48 horas se vuelve a confirmar.</li>
+   <li><b>Por confirmar:</b> el dato tiene fuente, pero aún no se confirmó por teléfono. Llame antes de acudir.</li>
+  </ul>
+  <p>Ningún dato se publica sin fuente. Si ve un dato equivocado, avísenos.</p>
+ </section>
+</main>
+<footer>
+ <div class="w">
+  <div class="lock">elize | Acopio Manabí</div>
+  <p>Reportes y contacto institucional: <a href="tel:0996491082">0996491082</a></p>
+  <p>Contribución sin fines de lucro. La información puede cambiar sin aviso.</p>
+  <p class="nopr">Límites territoriales: CONALI, vía geoecu (CC BY). Su ubicación se procesa en su teléfono y no se envía ni se guarda en ningún servidor.</p>
+ </div>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

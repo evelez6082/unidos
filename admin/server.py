@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+"""Acopio Manabí · API y panel de administración (Python + MongoDB).
+
+Uso:
+  python3 admin/server.py crear-usuario CORREO "Nombre" operador|administrador
+  python3 admin/server.py                      # sirve la API y el panel en :8080
+
+Cada escritura aprobada regenera portal/data/publicado.json (RA-02).
+Variables: MONGO_URL, MONGO_DB, PORTAL_DIR, ACOPIO_PORT, ACOPIO_HTTPS=1 (cookie Secure), WA_VERIFY_TOKEN, WA_APP_SECRET.
+"""
+import base64, hashlib, hmac, json, os, re, secrets, struct, sys, time, uuid
+import urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PORTAL = os.environ.get("PORTAL_DIR", os.path.join(ROOT, "..", "portal"))
+HTTPS = os.environ.get("ACOPIO_HTTPS") == "1"
+ESTADOS = ("borrador", "por_confirmar", "verificado", "cerrado")
+MEDIOS = ("llamada", "visita", "documento oficial")
+OBLIG = ("nombre", "tipo", "provincia", "canton", "direccion", "telefonos", "recibe", "fuente")
+TIPOS = ("Acopio público", "Acopio privado", "Albergue", "Cocina comunitaria", "Punto móvil")
+
+def now(): return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+_DB = None
+def db():
+    global _DB
+    if _DB is None:
+        url = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
+        if url == "mongomock":  # solo pruebas
+            import mongomock; _DB = mongomock.MongoClient()["acopio"]
+        else:
+            import pymongo; _DB = pymongo.MongoClient(url, serverSelectionTimeoutMS=8000)[os.environ.get("MONGO_DB", "acopio")]
+    return _DB
+
+def init():
+    d = db()
+    d.usuarios.create_index("correo", unique=True)
+    d.sesiones.create_index("expira_en", expireAfterSeconds=0)
+    d.limites.create_index("ts", expireAfterSeconds=3600)
+    d.puntos.create_index([("estado", 1)]); d.puntos.create_index([("canton", 1)])
+    d.auditoria.create_index([("punto_id", 1), ("ts", -1)])
+    d.reportes.create_index("recibido_en")
+
+# ---------- credenciales ----------
+def hpw(pw, salt): return hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), 200_000).hex()
+def totp(secret, t=None):
+    k = base64.b32decode(secret); n = int((t or time.time()) // 30)
+    h = hmac.new(k, struct.pack(">Q", n), "sha1").digest(); o = h[-1] & 15
+    return "%06d" % ((struct.unpack(">I", h[o:o+4])[0] & 0x7fffffff) % 10**6)
+def totp_ok(secret, code):
+    return any(hmac.compare_digest(totp(secret, time.time() + d * 30), str(code).strip()) for d in (-1, 0, 1))
+
+def crear_usuario(correo, nombre, rol):
+    assert rol in ("operador", "administrador")
+    pw = secrets.token_urlsafe(9); salt = secrets.token_hex(16); sec = base64.b32encode(secrets.token_bytes(10)).decode()
+    db().usuarios.insert_one({"_id": str(uuid.uuid4()), "nombre": nombre, "correo": correo.lower(), "rol": rol, "activo": 1,
+                              "pw": hpw(pw, salt), "salt": salt, "totp": sec, "ultimo_acceso": None, "intentos": 0, "bloqueado_hasta": 0})
+    return pw, sec
+
+# ---------- publicación (RA-02) ----------
+PRIVADOS = ("verificado_por", "verificado_con", "reporte_id", "imagen", "notas")
+def regenerar():
+    d = db(); pts = []
+    for r in d.puntos.find({"estado": {"$in": ["por_confirmar", "verificado"]}}):
+        o = dict(r["datos"]); o["id"] = r["_id"]; o["estado"] = r["estado"]
+        for k in PRIVADOS: o.pop(k, None)
+        pts.append(o)
+    av = [{"texto": a["texto"], "caduca_en": a.get("caduca_en")} for a in d.avisos.find({"activo": 1})]
+    out = {"actualizado": now(), "avisos": av, "puntos": pts}
+    dst = os.path.join(PORTAL, "data", "publicado.json"); tmp = dst + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, dst)
+    html_nojs(out)
+
+def esc(s): return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+def html_nojs(out):
+    """Listado legible sin JavaScript (RNF-09)."""
+    try: T = json.load(open(os.path.join(PORTAL, "data", "territorio.json"), encoding="utf-8"))
+    except Exception: T = {"cantones": []}
+    cn = {c["c"]: c["n"] for c in T["cantones"]}
+    rows = []
+    for p in sorted(out["puntos"], key=lambda p: (p["estado"] != "verificado", cn.get(p["canton"], ""), p["nombre"])):
+        v = p["estado"] == "verificado"
+        rows.append("<article class=card><span class='tag %s'>%s</span><h3>%s</h3><p class=meta>%s · %s</p><p>%s · %s</p><p>Tel: %s</p><p>Recibe: %s</p><p class=src>Fuente: %s</p></article>" % (
+            "v" if v else "c", "Verificado" if v else "Por confirmar · Llame antes de ir", esc(p["nombre"]), esc(p.get("tipo")), esc(cn.get(p["canton"])),
+            esc(p.get("direccion")), esc(p.get("horario")), esc(", ".join(p.get("telefonos", []))), esc(", ".join(p.get("recibe", []))), esc(p.get("fuente"))))
+    blk = "<!--NS--><p><b>Listado sin JavaScript.</b> Actualizado: %s</p>%s<!--/NS-->" % (esc(out["actualizado"]), "".join(rows))
+    f = os.path.join(PORTAL, "index.html")
+    try: s = open(f, encoding="utf-8").read()
+    except OSError: return
+    n = re.sub(r"<!--NS-->.*?<!--/NS-->", lambda m: blk, s, flags=re.S)
+    if n != s: open(f, "w", encoding="utf-8").write(n)
+
+def audit(user, accion, pid=None, antes=None, despues=None):
+    """Solo se inserta; la API no tiene ninguna ruta para editar ni borrar la auditoría."""
+    db().auditoria.insert_one({"ts": now(), "usuario": user, "accion": accion, "punto_id": pid, "antes": antes, "despues": despues})
+
+def norm_tel(t):
+    n = re.sub(r"\D", "", str(t))
+    if n.startswith("593"): n = "0" + n[3:]
+    return n if re.fullmatch(r"0\d{8,9}", n) else None
+
+def limpiar(d):
+    o = {}
+    for k in ("nombre", "tipo", "organizacion", "provincia", "canton", "parroquia", "sector", "direccion", "referencia", "horario", "fuente", "notas"):
+        if d.get(k) not in (None, ""): o[k] = str(d[k]).strip()[:200]
+    for k in ("lat", "lng"):
+        if d.get(k) not in (None, ""): o[k] = float(d[k])
+    for k in ("recibe", "urgente", "saturado"):
+        o[k] = [str(x).strip().lower() for x in (d.get(k) or []) if str(x).strip()]
+    o["telefonos"] = [x for x in (norm_tel(t) for t in (d.get("telefonos") or [])) if x]
+    return o
+
+def faltan(o): return [k for k in OBLIG if not o.get(k)]
+def lim48(): return (datetime.now(timezone.utc) - timedelta(hours=48)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+# ---------- HTTP ----------
+class H(BaseHTTPRequestHandler):
+    server_version = "Acopio"
+    def log_message(self, *a): pass
+    def out(self, code, body, ctype="application/json", extra=None):
+        b = body if isinstance(body, bytes) else (json.dumps(body, ensure_ascii=False, default=str).encode() if ctype == "application/json" else body.encode())
+        self.send_response(code); self.send_header("Content-Type", ctype + ("; charset=utf-8" if "json" in ctype or "text" in ctype else ""))
+        self.send_header("Content-Length", str(len(b))); self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items(): self.send_header(k, v)
+        self.end_headers(); self.wfile.write(b)
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 1_000_000: raise ValueError("grande")
+        return self.rfile.read(n)
+    def json(self):
+        b = self.body(); return json.loads(b) if b else {}
+    def user(self):
+        m = re.search(r"sid=([\w-]+)", self.headers.get("Cookie", ""))
+        if not m: return None
+        s = db().sesiones.find_one({"_id": m.group(1)})
+        if not s or s["expira"] < time.time(): return None
+        return db().usuarios.find_one({"_id": s["usuario"], "activo": 1})
+    def do_GET(self): self.route("GET")
+    def do_POST(self): self.route("POST")
+    def do_PUT(self): self.route("PUT")
+    def do_DELETE(self): self.route("DELETE")
+
+    def route(self, m):
+        try:
+            u = urllib.parse.urlparse(self.path); p = u.path; q = urllib.parse.parse_qs(u.query)
+            if p == "/webhook": return self.webhook(m, q)
+            if p == "/health": return self.out(200, {"ok": 1})
+            if not p.startswith("/api/"): return self.static(p)
+            if m != "GET" and "application/json" not in self.headers.get("Content-Type", ""): return self.out(415, {"error": "json"})
+            if p == "/api/login" and m == "POST": return self.login()
+            us = self.user()
+            if not us: return self.out(401, {"error": "sesion"})
+            adm = us["rol"] == "administrador"
+            if p == "/api/me": return self.out(200, {"nombre": us["nombre"], "rol": us["rol"]})
+            if p == "/api/logout":
+                db().sesiones.delete_many({"usuario": us["_id"]})
+                return self.out(200, {"ok": 1}, extra={"Set-Cookie": "sid=; Max-Age=0; Path=/"})
+            if p == "/api/tablero": return self.tablero()
+            if p == "/api/geocodificar": return self.geo(q.get("q", [""])[0])
+            if p == "/api/puntos" and m == "GET": return self.puntos_list()
+            if p == "/api/puntos" and m == "POST": return self.punto_save(us, None)
+            mm = re.fullmatch(r"/api/puntos/([\w-]+)(/estado|/despublicar|/historial)?", p)
+            if mm:
+                pid, sub = mm.groups()
+                if m == "GET" and not sub: return self.punto_get(pid)
+                if m == "GET" and sub == "/historial": return self.historial(pid)
+                if m == "PUT" and not sub: return self.punto_save(us, pid)
+                if m == "POST" and sub == "/estado": return self.punto_estado(us, pid)
+                if m == "POST" and sub == "/despublicar":
+                    if not adm: return self.out(403, {"error": "solo administrador"})
+                    return self.cambiar_estado(us, pid, "cerrado", {})
+            if p == "/api/reportes" and m == "GET":
+                return self.out(200, [dict(r, id=r.pop("_id")) for r in db().reportes.find({"estado": "nuevo"}).sort("recibido_en", -1)])
+            mm = re.fullmatch(r"/api/reportes/([\w-]+)/(convertir|duplicado|descartar)", p)
+            if mm and m == "POST": return self.reporte_accion(us, *mm.groups())
+            if p == "/api/avisos" and m == "GET":
+                return self.out(200, [dict(a, id=a.pop("_id")) for a in db().avisos.find().sort("creado_en", -1)])
+            if p == "/api/avisos" and m == "POST": return self.aviso_save(us)
+            mm = re.fullmatch(r"/api/avisos/([\w-]+)", p)
+            if mm and m == "DELETE":
+                db().avisos.delete_one({"_id": mm.group(1)}); audit(us["correo"], "aviso_baja", None, {"aviso": mm.group(1)})
+                regenerar(); return self.out(200, {"ok": 1})
+            if p == "/api/usuarios" and adm:
+                if m == "GET":
+                    return self.out(200, [{"id": r["_id"], "nombre": r["nombre"], "correo": r["correo"], "rol": r["rol"], "activo": r["activo"], "ultimo_acceso": r.get("ultimo_acceso")} for r in db().usuarios.find()])
+                if m == "POST":
+                    d = self.json(); pw, sec = crear_usuario(d["correo"], d["nombre"], d["rol"]); return self.out(200, {"password": pw, "totp": sec})
+            if p == "/api/lote" and m == "POST": return self.lote(us)
+            return self.out(404, {"error": "no existe"})
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
+            return self.out(400, {"error": "datos invalidos: %s" % e})
+        except Exception as e:
+            if type(e).__name__ == "DuplicateKeyError": return self.out(409, {"error": "ya existe"})
+            raise
+
+    def static(self, p):
+        p = p[len("/panel"):] if p.startswith("/panel") else p
+        f = "index.html" if p in ("/", "") else p.lstrip("/")
+        base = os.path.join(ROOT, "static"); fp = os.path.normpath(os.path.join(base, f))
+        if not fp.startswith(base) or not os.path.isfile(fp): return self.out(404, "no encontrado", "text/plain")
+        ct = {"html": "text/html", "js": "application/javascript", "css": "text/css"}.get(fp.rsplit(".", 1)[-1], "application/octet-stream")
+        return self.out(200, open(fp, "rb").read(), ct)
+
+    def login(self):
+        d = self.json(); d0 = db(); u = d0.usuarios.find_one({"correo": str(d.get("correo", "")).lower(), "activo": 1})
+        if not u: return self.out(401, {"error": "credenciales"})
+        if u["bloqueado_hasta"] > time.time(): return self.out(429, {"error": "demasiados intentos; espere unos minutos"})
+        ok = hmac.compare_digest(hpw(str(d.get("password", "")), u["salt"]), u["pw"])
+        if ok and u["rol"] == "administrador": ok = totp_ok(u["totp"], d.get("codigo", ""))
+        if not ok:
+            n = u["intentos"] + 1
+            d0.usuarios.update_one({"_id": u["_id"]}, {"$set": {"intentos": 0 if n >= 5 else n, "bloqueado_hasta": time.time() + 900 if n >= 5 else 0}})
+            return self.out(401, {"error": "credenciales"})
+        tok = secrets.token_urlsafe(32)
+        d0.sesiones.insert_one({"_id": tok, "usuario": u["_id"], "expira": time.time() + 8 * 3600,
+                                "expira_en": datetime.now(timezone.utc) + timedelta(hours=8)})
+        d0.usuarios.update_one({"_id": u["_id"]}, {"$set": {"intentos": 0, "ultimo_acceso": now()}})
+        ck = "sid=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800%s" % (tok, "; Secure" if HTTPS else "")
+        return self.out(200, {"nombre": u["nombre"], "rol": u["rol"]}, extra={"Set-Cookie": ck})
+
+    def tablero(self):
+        d = db(); por = {}
+        for r in d.puntos.find({}, {"estado": 1}): por[r["estado"]] = por.get(r["estado"], 0) + 1
+        venc = sum(1 for r in d.puntos.find({"estado": "verificado"}) if (r["datos"].get("verificado_en") or "") < lim48())
+        return self.out(200, {"por_estado": por, "reportes_nuevos": d.reportes.count_documents({"estado": "nuevo"}), "propuestas": d.puntos.count_documents({"propuesta": {"$exists": True}}), "verificaciones_vencidas": venc})
+
+    def puntos_list(self):
+        rows = []
+        for r in db().puntos.find().sort("actualizado_en", -1):
+            o = dict(r["datos"]); o.update(id=r["_id"], estado=r["estado"], actualizado_en=r["actualizado_en"])
+            o["vencida"] = r["estado"] == "verificado" and (o.get("verificado_en") or "") < lim48(); o["propuesta"] = r.get("propuesta"); rows.append(o)
+        return self.out(200, rows)
+    def punto_get(self, pid):
+        r = db().puntos.find_one({"_id": pid})
+        if not r: return self.out(404, {"error": "no existe"})
+        o = dict(r["datos"]); o.update(id=r["_id"], estado=r["estado"]); return self.out(200, o)
+    def historial(self, pid):
+        return self.out(200, [{k: v for k, v in a.items() if k != "_id"} for a in db().auditoria.find({"punto_id": pid}).sort("ts", -1)])
+
+    def dup(self, o, pid):
+        sims = []; tels = set(o.get("telefonos", [])); b = set(re.findall(r"\w+", o.get("nombre", "").lower()))
+        for r in db().puntos.find({"canton": o.get("canton"), "_id": {"$ne": pid or ""}}):
+            dd = r["datos"]; a = set(re.findall(r"\w+", dd.get("nombre", "").lower()))
+            if (tels & set(dd.get("telefonos", []))) or (a and b and len(a & b) / len(a | b) >= .6): sims.append({"id": r["_id"], "nombre": dd.get("nombre"), "estado": r["estado"]})
+        return sims
+
+    def punto_save(self, us, pid):
+        d = self.json(); o = limpiar(d); ahora = now(); P = db().puntos
+        if pid:
+            r = P.find_one({"_id": pid})
+            if not r: return self.out(404, {"error": "no existe"})
+            antes = r["datos"]
+            for k in ("verificado_por", "verificado_en", "verificado_medio", "verificado_con", "reporte_id", "imagen", "creado_en"):
+                if k in antes: o[k] = antes[k]
+            if r["estado"] in ("por_confirmar", "verificado") and faltan(o): return self.out(422, {"error": "faltan campos", "campos": faltan(o)})
+            P.update_one({"_id": pid}, {"$set": {"canton": o.get("canton"), "datos": o, "actualizado_en": ahora}}); audit(us["correo"], "edicion", pid, antes, o); estado = r["estado"]
+        else:
+            pid = str(uuid.uuid4()); estado = "borrador"; o["creado_en"] = ahora
+            dups = self.dup(o, None)
+            if dups and not d.get("ignorar_duplicados"): return self.out(409, {"error": "posible duplicado", "duplicados": dups})
+            P.insert_one({"_id": pid, "estado": estado, "canton": o.get("canton"), "datos": o, "creado_en": ahora, "actualizado_en": ahora}); audit(us["correo"], "creacion", pid, None, o)
+        regenerar(); return self.out(200, {"id": pid, "estado": estado, "faltan": faltan(o)})
+
+    def punto_estado(self, us, pid):
+        d = self.json(); nuevo = d.get("estado")
+        if nuevo not in ESTADOS and not d.get("aprobar"): raise ValueError("estado")
+        P = db().puntos; r = P.find_one({"_id": pid})
+        if not r: return self.out(404, {"error": "no existe"})
+        if us["rol"] != "administrador":
+            # El operador propone; solo un administrador publica o cierra (RF-A-02)
+            if nuevo not in ("borrador", "por_confirmar", "verificado"): return self.out(403, {"error": "un operador no puede cerrar ni borrar"})
+            if nuevo == "borrador": return self.cambiar_estado(us, pid, "borrador", d) if r["estado"] == "borrador" else self.out(403, {"error": "solo un administrador retira un punto publicado"})
+            f = faltan(r["datos"])
+            if f: return self.out(422, {"error": "faltan campos obligatorios", "campos": f})
+            if nuevo == "verificado" and (d.get("medio") not in MEDIOS or not str(d.get("con_quien", "")).strip()): return self.out(422, {"error": "verificar exige medio y con quién habló", "medios": MEDIOS})
+            prop = {"estado": nuevo, "medio": d.get("medio"), "con_quien": str(d.get("con_quien", "")).strip()[:120], "por": us["correo"], "ts": now()}
+            P.update_one({"_id": pid}, {"$set": {"propuesta": prop}}); audit(us["correo"], "propuesta:" + nuevo, pid, None, prop)
+            return self.out(200, {"id": pid, "propuesta": prop})
+        if d.get("aprobar"):
+            pr = r.get("propuesta")
+            if not pr: return self.out(404, {"error": "sin propuesta"})
+            return self.cambiar_estado(us, pid, pr["estado"], {"medio": pr["medio"], "con_quien": pr["con_quien"]}, verificador=pr["por"])
+        return self.cambiar_estado(us, pid, nuevo, d)
+    def cambiar_estado(self, us, pid, nuevo, d, verificador=None):
+        r = db().puntos.find_one({"_id": pid})
+        if not r: return self.out(404, {"error": "no existe"})
+        o = dict(r["datos"]); antes = {"estado": r["estado"]}
+        if nuevo in ("por_confirmar", "verificado") and faltan(o): return self.out(422, {"error": "faltan campos obligatorios", "campos": faltan(o)})
+        if nuevo == "verificado":
+            if d.get("medio") not in MEDIOS or not str(d.get("con_quien", "")).strip(): return self.out(422, {"error": "verificar exige medio y con quién habló", "medios": MEDIOS})
+            o.update(verificado_por=verificador or us["correo"], verificado_en=now(), verificado_medio=d["medio"], verificado_con=str(d["con_quien"]).strip()[:120])
+        db().puntos.update_one({"_id": pid}, {"$set": {"estado": nuevo, "datos": o, "actualizado_en": now()}, "$unset": {"propuesta": ""}})
+        audit(us["correo"], "estado:" + nuevo, pid, antes, {"estado": nuevo, "medio": o.get("verificado_medio"), "con": o.get("verificado_con")})
+        regenerar(); return self.out(200, {"id": pid, "estado": nuevo})
+
+    def reporte_accion(self, us, rid, acc):
+        R = db().reportes; r = R.find_one({"_id": rid})
+        if not r: return self.out(404, {"error": "no existe"})
+        if acc == "convertir":
+            o = limpiar(self.json()); o["reporte_id"] = rid
+            if r.get("imagen"): o["imagen"] = r["imagen"]
+            pid = str(uuid.uuid4()); a = now(); o["creado_en"] = a
+            db().puntos.insert_one({"_id": pid, "estado": "borrador", "canton": o.get("canton"), "datos": o, "creado_en": a, "actualizado_en": a})
+            R.update_one({"_id": rid}, {"$set": {"estado": "convertido", "punto_id": pid}}); audit(us["correo"], "reporte_convertido", pid, None, {"reporte": rid})
+            return self.out(200, {"id": pid})
+        R.update_one({"_id": rid}, {"$set": {"estado": "duplicado" if acc == "duplicado" else "descartado"}}); audit(us["correo"], "reporte_" + acc, None, {"reporte": rid})
+        return self.out(200, {"ok": 1})
+
+    def aviso_save(self, us):
+        d = self.json(); t = str(d["texto"]).strip()[:240]
+        if not t: raise ValueError("texto")
+        db().avisos.insert_one({"_id": str(uuid.uuid4()), "texto": t, "activo": 1, "caduca_en": d.get("caduca_en") or None, "creado_por": us["correo"], "creado_en": now()})
+        audit(us["correo"], "aviso_alta", None, None, {"texto": t}); regenerar(); return self.out(200, {"ok": 1})
+
+    def lote(self, us):
+        n = 0
+        for fila in self.json().get("filas", []):
+            o = limpiar(fila); pid = str(uuid.uuid4()); a = now(); o["creado_en"] = a
+            db().puntos.insert_one({"_id": pid, "estado": "borrador", "canton": o.get("canton"), "datos": o, "creado_en": a, "actualizado_en": a}); audit(us["correo"], "creacion_lote", pid, None, o); n += 1
+        regenerar(); return self.out(200, {"creados": n})
+
+    def geo(self, q):
+        if not q: return self.out(200, [])
+        url = "https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=ec&q=" + urllib.parse.quote(q)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "acopio-panel/1.0"}), timeout=8) as r:
+                return self.out(200, [{"nombre": x["display_name"], "lat": float(x["lat"]), "lng": float(x["lon"])} for x in json.load(r)])
+        except Exception:
+            return self.out(200, [])
+
+    # WhatsApp Cloud API: solo crea reportes; nunca publica (RF-W-08)
+    def webhook(self, m, q):
+        tk = os.environ.get("WA_VERIFY_TOKEN")
+        if m == "GET":
+            if tk and q.get("hub.verify_token", [""])[0] == tk: return self.out(200, q.get("hub.challenge", [""])[0], "text/plain")
+            return self.out(403, "no", "text/plain")
+        raw = self.body(); sec = os.environ.get("WA_APP_SECRET", "")
+        if not sec or not hmac.compare_digest(self.headers.get("X-Hub-Signature-256", ""), "sha256=" + hmac.new(sec.encode(), raw, "sha256").hexdigest()): return self.out(403, "firma", "text/plain")
+        for e in json.loads(raw).get("entry", []):
+            for ch in e.get("changes", []):
+                for msg in ch.get("value", {}).get("messages", []):
+                    rem = msg.get("from", "")
+                    if db().limites.count_documents({"clave": rem}) >= 10: continue  # RS-11
+                    db().limites.insert_one({"clave": rem, "ts": datetime.now(timezone.utc)})
+                    texto = (msg.get("text") or {}).get("body") or (msg.get("image") or {}).get("caption") or ""
+                    if msg.get("type") == "location": texto = "Ubicación: %s,%s" % (msg["location"].get("latitude"), msg["location"].get("longitude"))
+                    db().reportes.insert_one({"_id": str(uuid.uuid4()), "canal": "whatsapp", "remitente": rem, "contenido": texto, "imagen": (msg.get("image") or {}).get("id"), "estado": "nuevo", "recibido_en": now()})
+        return self.out(200, "ok", "text/plain")
+
+def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "crear-usuario":
+        init(); pw, sec = crear_usuario(sys.argv[2], sys.argv[3], sys.argv[4])
+        print("Contraseña:", pw); print("Secreto TOTP (agréguelo a su app autenticadora):", sec); return
+    init(); regenerar()
+    port = int(os.environ.get("ACOPIO_PORT", "8080")); host = os.environ.get("ACOPIO_HOST", "127.0.0.1")
+    print("API y panel en %s:%d" % (host, port), flush=True)
+    ThreadingHTTPServer((host, port), H).serve_forever()
+
+if __name__ == "__main__": main()

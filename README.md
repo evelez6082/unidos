@@ -1,0 +1,56 @@
+# Unidos · Acopio Manabí
+
+Directorio de centros de acopio verificado por teléfono, según el ERS v1.0. Se publica bajo la identidad de elize, sin fines de lucro.
+
+## Piezas
+
+| Servicio | Qué hace |
+|---|---|
+| `web` (nginx) | Sirve el portal público estático con caché corta. Si el panel o la base caen, el portal sigue respondiendo con el último listado. |
+| `app` (Python) | API y panel de administración en `/panel/`. Cada cambio aprobado regenera `data/publicado.json` al instante. También recibe el webhook de WhatsApp en `/webhook`. |
+| `mongo` | Base no relacional (MongoDB 7): puntos, reportes, avisos, usuarios, auditoría. |
+| `backup` | `mongodump` diario a `./backups`, con retención de 14 días. |
+
+## Despliegue
+
+```bash
+cp .env.example .env        # ajustar ACOPIO_HTTPS y, si aplica, claves de WhatsApp
+docker compose up -d --build
+docker compose exec app python /app/admin/server.py crear-usuario correo@elize.ec "Nombre" administrador
+```
+
+El último comando imprime la contraseña y el secreto TOTP (segundo factor). Agréguelo a una app autenticadora. Los administradores exigen ese código al ingresar.
+
+El portal queda en `http://servidor/` y el panel en `http://servidor/panel/`. Ponga HTTPS delante (proxy o balanceador de elize) y deje `ACOPIO_HTTPS=1`. Si el subdominio final lo da el balanceador, solo debe apuntar al puerto `WEB_PORT`.
+
+Restaurar un respaldo (pruébelo antes de la difusión masiva):
+
+```bash
+docker compose exec -T mongo mongorestore --archive --gzip --drop < backups/acopio-AAAA-MM-DD.gz
+```
+
+## Flujo de trabajo
+
+1. El **operador** crea la ficha (borrador), llama al punto y **propone** pasarla a *por confirmar* o *verificado*, con medio y con quién habló.
+2. Un **administrador** aprueba la propuesta o despublica en un toque. Solo entonces aparece en el portal.
+3. Una verificación de más de 48 h se marca vencida en el panel y el portal la muestra como *por confirmar*.
+4. Toda creación, edición y cambio de estado queda en la colección `auditoria`. La API no ofrece ninguna ruta para editarla ni borrarla.
+
+## Datos territoriales
+
+`portal/data/territorio.json` (24 provincias, 223 cantones con centroide, 1048 parroquias) y los polígonos simplificados `geo-cantones.json` y `geo-parroquias.json` salen de [geoecu](https://github.com/f-slg/geoecu) (CONALI, CC BY). Se regeneran con:
+
+```bash
+pip install shapely
+python3 tools/build_territorio.py geoecu_dpa_baja.gpkg portal/data
+```
+
+El portal identifica provincia, cantón y parroquia a partir del GPS **en el teléfono**. Los polígonos se descargan solo al tocar «Ver los más cercanos», y la ubicación no se envía ni se guarda en el servidor.
+
+## Pendiente (no incluido)
+
+- **Wordmark e isotipo reales de elize**: `portal/index.html` y `portal/assets/isotipo.svg` usan un texto provisional. Reemplácelos por los archivos de la marca.
+- **WhatsApp**: el webhook guarda texto, ubicación y el id de la imagen como reporte. Falta la extracción automática con el sistema de captura de datos y la respuesta automática (RF-W-03 a RF-W-06, Fase 2).
+- **Mapa para arrastrar el pin** (RF-A-04): hoy se geocodifica con Nominatim o se escriben las coordenadas a mano.
+- **Aviso de privacidad** revisado por asesoría legal (RS-05) y borrado de reportes a los 90 días (RS-03).
+- Pruebas en dispositivo real y de carga (criterios de aceptación).
