@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dónde donar en Manabí · Centros de acopio verificados</title>
-<meta name="description" content="Directorio verificado por teléfono de centros de acopio en Manabí. Llame antes de ir.">
-<meta name="theme-color" content="#ECE4D3">
+<title>Unidos por San Vicente · Dónde donar en Manabí</title>
+<meta name="description" content="Unidos por San Vicente: encuentre el centro de acopio más cercano en Manabí. Verificado por teléfono. Llame antes de ir.">
+<meta name="theme-color" content="#F1EEE6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/isotipo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/roboto-300.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,8 +14,8 @@
 @font-face{font-family:Roboto;font-weight:700;font-display:swap;src:url(fonts/roboto-700.woff2) format("woff2")}
 /* Sistema de color: beige cálido, verde salvia para acciones, ámbar para «por confirmar», rojo solo para el 911 */
 :root{
- --bg:#F5F0E6;--bg2:#ECE4D3;--surface:#FFFDF8;--ink:#2A2620;--ink2:#5B5347;
- --line:#E0D6C2;--bd:#8C806B;
+ --bg:#FAF8F3;--bg2:#F1EEE6;--surface:#FFFFFF;--ink:#2A2620;--ink2:#5B5347;
+ --line:#E7E2D5;--bd:#8C806B;
  --g:#2F6B4D;--g2:#24563D;--gl:#E2EDDF;--gt:#1D4A33;
  --am:#D9962B;--aml:#F8EAC6;--amt:#5A3B00;--amb:#E2BE73;
  --red:#B42318;--blue:#2F5D8A;
@@ -28,22 +28,32 @@ h1,h2,h3{font-weight:700;line-height:1.25;margin:0}
 b,strong{font-weight:700}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-header{background:var(--bg2);border-bottom:1px solid var(--line);padding:1rem 0 1.1rem}
-header h1{font-size:1.7rem;letter-spacing:-.01em}
-header p{margin:.15rem 0 0;font-size:1rem;color:var(--ink2)}
-header .quien{margin-top:.7rem;padding-top:.7rem;border-top:1px solid var(--line);font-size:.9rem;line-height:1.5;color:var(--ink2)}header .quien b{font-weight:700;color:var(--ink)}header .quien a{text-underline-offset:2px}
-.sos{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:.9rem;min-height:50px;padding:.45rem 1rem;background:var(--red);color:#fff;border-radius:var(--r);font:700 1.05rem Roboto,sans-serif;text-decoration:none;box-shadow:0 2px 0 #7a170f;cursor:pointer}
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#3F362C,#322A21);color:#FBF6EA;height:20vh;height:20svh;min-height:8.5rem;display:flex;align-items:center;padding:0;border-bottom:3px solid var(--am)}
+.hero .w{width:100%;position:relative;z-index:2}
+.hero-s{position:absolute;inset:0;z-index:0;background:#322A21}
+.hero-s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;opacity:0;transition:opacity 1.2s ease}
+.hero-s img.on{opacity:1}
+.hero:has(.hero-s)::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(34,28,21,.82),rgba(34,28,21,.45) 70%,rgba(34,28,21,.3))}
+.hero-t{text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.hero-p{position:absolute;right:.6rem;bottom:.5rem;z-index:3;width:2rem;height:2rem;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(34,28,21,.55);color:#fff;font:inherit;font-size:.8rem;line-height:1;cursor:pointer;padding:0}
+@media(prefers-reduced-motion:reduce){.hero-s img{transition:none}}
+.hero-t{margin:0;font-weight:700;font-size:1.5rem;line-height:1.25;letter-spacing:-.005em;max-width:30rem}
+@media(min-width:36rem){.hero{height:26vh;min-height:9rem}.hero-t{font-size:2.2rem}}
+.intro{padding:1.3rem 0 .1rem}
+.intro h1{font-size:2.1rem;letter-spacing:-.015em;line-height:1.1}
+.preg{margin:.35rem 0 .2rem;font-size:1.35rem;font-weight:700;color:var(--g2)}
+.note{margin:.8rem 0 0;font-size:.85rem;line-height:1.5;color:var(--ink2)}.note a{text-underline-offset:2px}.note b{font-weight:700;color:var(--g2)}
+.sos{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:.8rem;min-height:50px;padding:.45rem 1rem;background:var(--red);color:#fff;border-radius:var(--r);font:700 1.05rem Roboto,sans-serif;text-decoration:none;box-shadow:0 2px 0 #7a170f;cursor:pointer}
 .sos:hover{background:#9f1f15}.sos:active{background:#8a1a12;box-shadow:none;transform:translateY(2px)}
 .sos svg{width:1.25rem;height:1.25rem;flex:none}.sos small{font:400 .95rem Roboto,sans-serif;opacity:.95}
-.reg{display:block;margin-top:.7rem;font-size:.95rem;text-underline-offset:3px;color:var(--ink2)}.reg b{font-weight:700;color:var(--g2)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:.4rem 1rem;border:1.5px solid var(--bd);border-radius:var(--r);background:var(--surface);color:var(--ink);font:700 1rem Roboto,sans-serif;text-decoration:none;cursor:pointer;transition:background .12s,border-color .12s}
-.btn:hover{background:#F4EEE0}
+.btn:hover{background:#F3F1EA}
 .btn.p{background:var(--g);color:#fff;border-color:var(--g)}.btn.p:hover{background:var(--g2);border-color:var(--g2)}
 .btn.k{background:var(--ink);color:#fff;border-color:var(--ink)}.btn.k:hover{background:#443d33}
-.avisos{background:var(--aml);color:var(--amt);border-bottom:1px solid var(--amb)}
-.avisos ul{list-style:none;margin:0 auto;padding:.5rem 1rem;max-width:46rem}
+.avisos{background:var(--aml);color:var(--amt);border:1px solid var(--amb);border-radius:var(--r);margin:.8rem 0 0}
+.avisos ul{list-style:none;margin:0;padding:.55rem .9rem}
 .avisos li{padding:.05rem 0;font-size:.93rem;line-height:1.4}.avisos li:before{content:"Aviso · ";font-weight:700}
-.ctl{padding:1rem 0 .2rem}
+.ctl{padding:.7rem 0 .2rem}
 .btn.big{width:100%;flex-direction:column;min-height:62px;font-size:1.2rem;padding:.5rem 1rem;box-shadow:0 2px 0 var(--gt)}.btn.big small{font:300 .82rem Roboto,sans-serif;white-space:nowrap;opacity:.92}
 details#manual,details#fil{margin:0}details summary::after{content:" ▾";margin-left:.4rem}details[open]>summary::after{content:" ▴"}details#manual summary,details#fil summary{list-style:none;cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;font-size:.95rem;color:var(--ink2)}
 .ctl label{display:block;font-weight:700;font-size:.88rem;margin:.6rem 0 .2rem;color:var(--ink2)}
@@ -83,7 +93,7 @@ input[type=search]{margin-top:.7rem}
 .tabs button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(70,52,20,.18)}
 #mapw{margin:.6rem 0}
 #map{width:100%;height:64vh;min-height:340px;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);background:#D8E3E3;touch-action:none;display:block;cursor:grab}
-#map .cn{fill:#FBF8F0;stroke:#BFB49C;stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#map .cn{fill:#FFFEFB;stroke:#BFB49C;stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 #map .cn.on{fill:#DCE8D6;stroke:#8FA98A}
 #map .mk{cursor:pointer}#map .mk:focus-visible{outline:none}
 #map .pin{stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;filter:drop-shadow(0 1px 1.5px rgba(40,30,10,.45))}
@@ -111,8 +121,8 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 #stale{background:var(--ink);color:#fff;padding:.5rem 1rem;display:none}
 @media print{
  body{font-size:11pt;background:#fff;color:#000}
- header,footer{background:#fff}header{border-bottom:2px solid #000}
- #mapw,.tabs,.acts,.ctl,.sos,.reg,#stale,.noprint,.btn,.chips,footer .nopr{display:none!important}
+ footer{background:#fff}.hero{background:#fff;color:#000;border-bottom:2px solid #000;min-height:0;height:auto;padding:1rem 0}.hero-s,.hero-p,.hero::after{display:none!important}.hero-t{text-shadow:none}
+ #mapw,.tabs,.acts,.ctl,.sos,#emergencia,#stale,.noprint,.btn,.chips,footer .nopr{display:none!important}
  .card{border:1px solid #000;box-shadow:none}.avisos{background:none}
  a[href^=tel]:after{content:""}
 }
@@ -120,20 +130,21 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 </head>
 <body>
 <div id="stale" role="status"></div>
-<header>
- <div class="w">
-    <h1>Dónde donar en Manabí</h1>
-  <p>Centros de acopio verificados por teléfono</p>
-  <p class="quien">Somos <a href="https://elize.com.ec/" target="_blank" rel="noopener">Elize</a> y <a href="https://cacicustech.com/" target="_blank" rel="noopener">CacicusTech</a>, software manabita. <b>Portal informativo:</b> no recibimos donaciones, te mostramos dónde entregarlas.</p>
-  <a class="sos" href="tel:911"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Llamar al 911 <small>· Emergencias</small></a>
-  <a class="reg" href="registrar/">¿Recibe donaciones? <b>Registre su centro de acopio</b></a>
- </div>
+<header class="hero">
+ <div class="hero-s" aria-hidden="true"><img src="assets/portada/1.webp" alt="" class="on" fetchpriority="high"><img data-src="assets/portada/2.webp" alt=""><img data-src="assets/portada/3.webp" alt=""><img data-src="assets/portada/4.webp" alt=""><img data-src="assets/portada/5.webp" alt=""><img data-src="assets/portada/6.webp" alt=""><img data-src="assets/portada/7.webp" alt=""><img data-src="assets/portada/8.webp" alt=""></div>
+ <div class="w"><p class="hero-t">San Vicente, víctima del fenómeno de El Niño</p></div>
+ <button type="button" class="hero-p noprint" id="hp" aria-label="Pausar fotos">❚❚</button>
 </header>
-<div class="avisos" id="avisos" hidden role="region" aria-label="Avisos"><ul id="avl"></ul></div>
 
 <main class="w">
+ <div class="intro">
+  <h1>Unidos por San Vicente</h1>
+  <h2 class="preg">¿Dónde puedo donar?</h2>
+ </div>
  <div class="ctl noprint">
-  <button class="btn p big" id="geo" type="button"><span>Ver los más cercanos</span><small>Detecta dónde está y ordena por distancia</small></button>
+  <button class="btn p big" id="geo" type="button"><span>Ver los centros más cercanos</span><small>Detecta dónde está y ordena por distancia</small></button>
+  <p class="note">Portal informativo: no recibimos donaciones, te mostramos dónde entregarlas. Somos <a href="https://elize.com.ec/" target="_blank" rel="noopener">Elize</a> y <a href="https://cacicustech.com/" target="_blank" rel="noopener">CacicusTech</a>, software manabita. <a href="registrar/">¿Recibe donaciones? <b>Registre su centro de acopio</b></a></p>
+  <div class="avisos" id="avisos" hidden role="region" aria-label="Avisos"><ul id="avl"></ul></div>
   <div class="loc" id="loc" hidden></div>
   <div class="nd" id="nd" hidden><small>Se necesita con urgencia</small><div class="chips" id="needc" role="group" aria-label="Filtrar por lo que se necesita"></div></div>
   <label class="vh" for="q">Buscar por nombre, cantón, dirección o artículo</label>
@@ -188,6 +199,11 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
    <li><b>Por confirmar:</b> el dato tiene fuente, pero aún no se confirmó por teléfono. Llame antes de acudir.</li>
   </ul>
   <p>Ningún dato se publica sin fuente. Si ve un dato equivocado, avísenos.</p>
+ </section>
+ <section class="i noprint" id="emergencia">
+  <h2>¿Es una emergencia?</h2>
+  <p>Si usted o alguien cerca está en peligro, no espere: llame al 911.</p>
+  <a class="sos" href="tel:911"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Llamar al 911 <small>· Emergencias</small></a>
  </section>
 </main>
 <footer>

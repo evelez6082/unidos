@@ -64,7 +64,7 @@ function geolocate() {
   if (!navigator.geolocation) { note("Este teléfono no permite ubicación. Elija su cantón abajo."); return; }
   b.disabled = true; b.firstElementChild.textContent = "Buscando ubicación…";
   navigator.geolocation.getCurrentPosition(function (pos) {
-    b.disabled = false; b.firstElementChild.textContent = "Ver los más cercanos";
+    b.disabled = false; b.firstElementChild.textContent = "Ver los centros más cercanos";
     var lat = pos.coords.latitude, lng = pos.coords.longitude;
     S.me = { lat: lat, lng: lng };
     Promise.all([get("data/geo-cantones.json"), get("data/geo-parroquias.json").catch(function () { return null; })]).then(function (g) {
@@ -77,7 +77,7 @@ function geolocate() {
       done("");
     });
   }, function () {
-    b.disabled = false; b.firstElementChild.textContent = "Ver los más cercanos";
+    b.disabled = false; b.firstElementChild.textContent = "Ver los centros más cercanos";
     note("No se pudo obtener su ubicación. Elija provincia y cantón abajo; el listado sigue completo.");
   }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
 }
@@ -325,8 +325,8 @@ $("rep").onclick = function () {
   location.href = "https://wa.me/" + REPORT + "?text=" + encodeURIComponent(t);
 };
 $("shr").onclick = function () {
-  var u = location.href.split("#")[0], t = "Dónde donar en Manabí: centros de acopio verificados por teléfono.";
-  if (navigator.share) navigator.share({ title: "Dónde donar en Manabí", text: t, url: u }).catch(function () {});
+  var u = location.href.split("#")[0], t = "Unidos por San Vicente: dónde donar, centros de acopio verificados por teléfono.";
+  if (navigator.share) navigator.share({ title: "Unidos por San Vicente", text: t, url: u }).catch(function () {});
   else location.href = "https://wa.me/?text=" + encodeURIComponent(t + " " + u);
 };
 
@@ -359,4 +359,21 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
   ls("visto", 1); ls("vdia", hoy);
   try { fetch("/api/visita", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dia: dia, nuevo: nuevo }) }).catch(function () {}); } catch (e) {}
 })();
+})();
+
+/* Carrusel de la portada: fotos decorativas, cambia cada 5 s; se pausa con la pestaña oculta o con el botón */
+(function(){
+ var c=document.querySelector(".hero-s"),b=document.getElementById("hp");if(!c)return;
+ var im=[].slice.call(c.querySelectorAll("img")),i=0,t=null,quieto=matchMedia("(prefers-reduced-motion:reduce)").matches,man=quieto;
+ function carga(k){var m=im[k];if(m&&m.dataset.src){m.src=m.dataset.src;delete m.dataset.src}}
+ function ir(){var n=(i+1)%im.length;carga(n);var m=im[n];
+  var go=function(){im[i].classList.remove("on");m.classList.add("on");i=n};
+  if(m.complete&&m.naturalWidth)go();else{m.onload=go}}
+ function play(){stop();if(!man&&!document.hidden)t=setInterval(ir,5000)}
+ function stop(){clearInterval(t);t=null}
+ function ui(){if(b){b.textContent=man?"▶":"❚❚";b.setAttribute("aria-label",man?"Reanudar fotos":"Pausar fotos")}}
+ if(b)b.onclick=function(){man=!man;ui();play()};
+ document.addEventListener("visibilitychange",play);
+ ui();
+ if(im.length>1)setTimeout(function(){carga(1);play()},2500);else if(b)b.hidden=true;
 })();
