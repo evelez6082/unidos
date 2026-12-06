@@ -8,7 +8,7 @@ Uso:
 Cada escritura aprobada regenera portal/data/publicado.json (RA-02).
 Variables: MONGO_URL, MONGO_DB, PORTAL_DIR, ACOPIO_PORT, ACOPIO_HTTPS=1 (cookie Secure), WA_VERIFY_TOKEN, WA_APP_SECRET.
 """
-import base64, hashlib, hmac, json, os, re, secrets, struct, sys, time, uuid
+import base64, hashlib, hmac, json, math, os, re, secrets, struct, sys, time, uuid
 import urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -53,7 +53,7 @@ def totp_ok(secret, code):
     return any(hmac.compare_digest(totp(secret, time.time() + d * 30), str(code).strip()) for d in (-1, 0, 1))
 
 def crear_usuario(correo, nombre, rol):
-    assert rol in ("operador", "administrador")
+    if rol not in ("operador", "administrador"): raise ValueError("rol")
     pw = secrets.token_urlsafe(9); salt = secrets.token_hex(16); sec = base64.b32encode(secrets.token_bytes(10)).decode()
     db().usuarios.insert_one({"_id": str(uuid.uuid4()), "nombre": nombre, "correo": correo.lower(), "rol": rol, "activo": 1,
                               "pw": hpw(pw, salt), "salt": salt, "totp": sec, "ultimo_acceso": None, "intentos": 0, "bloqueado_hasta": 0})
@@ -109,8 +109,11 @@ def limpiar(d):
     o = {}
     for k in ("nombre", "tipo", "organizacion", "provincia", "canton", "parroquia", "sector", "direccion", "referencia", "horario", "fuente", "notas"):
         if d.get(k) not in (None, ""): o[k] = str(d[k]).strip()[:200]
-    for k in ("lat", "lng"):
-        if d.get(k) not in (None, ""): o[k] = float(d[k])
+    for k, lim in (("lat", 90), ("lng", 180)):
+        if d.get(k) not in (None, ""):
+            v = float(d[k])
+            if not math.isfinite(v) or abs(v) > lim: raise ValueError(k)
+            o[k] = v
     for k in ("recibe", "urgente", "saturado"):
         o[k] = [str(x).strip().lower() for x in (d.get(k) or []) if str(x).strip()]
     o["telefonos"] = [x for x in (norm_tel(t) for t in (d.get("telefonos") or [])) if x]
@@ -219,7 +222,7 @@ class H(BaseHTTPRequestHandler):
         p = p[len("/panel"):] if p.startswith("/panel") else p
         f = "index.html" if p in ("/", "") else p.lstrip("/")
         base = os.path.join(ROOT, "static"); fp = os.path.normpath(os.path.join(base, f))
-        if not fp.startswith(base) or not os.path.isfile(fp): return self.out(404, "no encontrado", "text/plain")
+        if not fp.startswith(base + os.sep) or not os.path.isfile(fp): return self.out(404, "no encontrado", "text/plain")
         ct = {"html": "text/html", "js": "application/javascript", "css": "text/css"}.get(fp.rsplit(".", 1)[-1], "application/octet-stream")
         return self.out(200, open(fp, "rb").read(), ct)
 
@@ -307,6 +310,7 @@ class H(BaseHTTPRequestHandler):
         if not rtel: falta.append("responsable_tel")
         if o.get("tipo") and o["tipo"] not in TIPOS: falta.append("tipo")
         if o.get("canton") and not o["canton"].startswith(o.get("provincia", "-")): falta.append("canton")
+        if o.get("parroquia") and not o["parroquia"].startswith(o.get("canton", "-")): falta.append("parroquia")
         if not d.get("acepto"): falta.append("acepto")
         if falta: return self.out(422, {"error": "faltan campos", "campos": falta})
         if self.limite("r:" + self.ip(), 20): return self.out(429, {"error": "Recibimos varios registros desde su conexión. Intente de nuevo en una hora."})
@@ -393,6 +397,7 @@ class H(BaseHTTPRequestHandler):
     def reporte_accion(self, us, rid, acc):
         R = db().reportes; r = R.find_one({"_id": rid})
         if not r: return self.out(404, {"error": "no existe"})
+        if r.get("estado") != "nuevo": return self.out(409, {"error": "el reporte ya fue procesado"})
         if acc == "convertir":
             o = limpiar(self.json()); o["reporte_id"] = rid
             if r.get("imagen"): o["imagen"] = r["imagen"]
