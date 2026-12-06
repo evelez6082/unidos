@@ -143,7 +143,7 @@ function render() {
   var shown = list.length, ver = list.filter(function (p) { return p._e === "v"; }).length;
   $("cnt").textContent = shown ? shown + (shown === 1 ? " punto" : " puntos") + " · " + ver + (ver === 1 ? " verificado" : " verificados") : "";
   if (!shown) html = '<div class="empty"><b>' + (S.pts.length ? "No hay puntos con esos criterios." : "Aún no hay puntos publicados.") + "</b><br>" +
-    (S.pts.length ? "Pruebe otro cantón, amplíe el radio o quite filtros. " : "Estamos verificando los primeros por teléfono. ") + "Si conoce un centro de acopio, use el botón Reportar por WhatsApp más abajo.</div>";
+    (S.pts.length ? "Pruebe otro cantón, amplíe el radio o quite filtros. " : "Estamos verificando los primeros por teléfono. ") + "Si conoce un centro de acopio, use los botones Reportar por WhatsApp o Registrar centro de acopio más abajo.</div>";
   $("list").innerHTML = html;
   S.cur = list;
   setView(S.view, true);
