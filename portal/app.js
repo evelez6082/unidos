@@ -2,7 +2,7 @@
 "use strict";
 var $ = function (i) { return document.getElementById(i); };
 var REPORT = "593996491082";
-var S = { pts: [], avisos: [], T: null, me: null, sel: { p: "", k: "", r: "" }, loaded: null };
+var S = { view: "lista", cur: [], pts: [], avisos: [], T: null, me: null, sel: { p: "", k: "", r: "" }, loaded: null };
 var LS = window.localStorage;
 function ls(k, v) { try { if (v === undefined) return JSON.parse(LS.getItem(k)); LS.setItem(k, JSON.stringify(v)); } catch (e) {} return null; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -142,6 +142,8 @@ function render() {
   if (!shown) html = '<div class="empty"><b>' + (S.pts.length ? "No hay puntos con esos criterios." : "Aún no hay puntos publicados.") + "</b><br>" +
     (S.pts.length ? "Pruebe otro cantón, amplíe el radio o quite filtros. " : "Estamos verificando los primeros por teléfono. ") + "Si conoce un centro de acopio, use el botón Reportar por WhatsApp más abajo.</div>";
   $("list").innerHTML = html;
+  S.cur = list;
+  setView(S.view, true);
   locLine();
 }
 function waNum(t) { var n = String(t).replace(/\D/g, ""); return n.indexOf("593") === 0 ? n : "593" + n.replace(/^0/, ""); }
@@ -164,6 +166,109 @@ function card(p) {
     '<div class="acts">' + tel + wa + how + "</div>" +
     '<p class="src">Fuente: ' + esc(p.fuente || "") + (p.verificado_en && p.estado === "verificado" ? " · Confirmado " + esc(fechaHora(p.verificado_en)) : "") + "</p></article>";
 }
+
+
+/* ---------- vista de mapa: SVG propio, sin teselas ni servicios externos ---------- */
+var M = { vb: [-81.2, -1.6, 6, 6.6], geo: null, base: "", sel: null, drag: 0, tried: false };
+var EC = [-81.1, -5.1, -75.2, 1.5];
+function setView(v, quiet) {
+  S.view = v;
+  $("tl").setAttribute("aria-selected", v === "lista"); $("tm").setAttribute("aria-selected", v === "mapa");
+  $("list").hidden = v === "mapa"; $("mapw").hidden = v !== "mapa";
+  if (v === "mapa") drawMap(quiet);
+}
+$("tl").onclick = function () { setView("lista"); };
+$("tm").onclick = function () { setView("mapa"); };
+function mapPts() { return S.cur.filter(function (p) { return p.lat != null && p.lng != null; }); }
+function fit() {
+  var pts = mapPts().map(function (p) { return [p.lng, p.lat]; });
+  if (S.me) pts.push([S.me.lng, S.me.lat]);
+  var b = pts.length ? [1e9, 1e9, -1e9, -1e9] : EC.slice();
+  pts.forEach(function (q) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); });
+  var w = Math.max(b[2] - b[0], .35), hh = Math.max(b[3] - b[1], .35), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+  var el = $("map"), ar = (el.clientWidth || 360) / (el.clientHeight || 400);
+  w *= 1.25; hh *= 1.25;
+  if (w / hh > ar) hh = w / ar; else w = hh * ar;
+  M.vb = [cx - w / 2, -cy - hh / 2, w, hh];
+}
+function basePaths() {
+  if (M.base || !M.geo) return;
+  M.base = M.geo.map(function (c) {
+    return '<path class="cn" data-c="' + c.c + '" d="' + c.r.map(function (r) { return "M" + r.map(function (q) { return q[0] + " " + (-q[1]); }).join("L") + "Z"; }).join("") + '"/>';
+  }).join("");
+}
+function drawMap(quiet) {
+  var el = $("map");
+  if (!M.geo && !M.tried) {
+    M.tried = true;
+    get("data/geo-cantones.json").then(function (g) { M.geo = g; drawMap(); }).catch(function () { M.tried = false; M.geo = null; M.fail = true; drawMap(); });
+    $("mnote").textContent = "Cargando mapa…";
+  }
+  basePaths();
+  var pts = mapPts(), n = S.cur.length - pts.length;
+  el.innerHTML = '<g id="mb">' + M.base + '</g><g id="mk">' + pts.map(function (p) {
+    var e = p._e === "v" ? "v" : "c", nm = p.nombre + ". " + (e === "v" ? "Verificado" : "Por confirmar");
+    return '<g class="mk ' + e + (p.id === M.sel ? " sel" : "") + '" data-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="' + esc(nm) + '"><circle class="hit" fill="transparent"/>' + (e === "v" ? '<circle class="vs"/>' : '<rect class="vs"/>') + "</g>";
+  }).join("") + '</g><g id="mu"></g>';
+  var kc = S.sel.k; if (kc) { var pe = el.querySelector('.cn[data-c="' + kc + '"]'); if (pe) pe.classList.add("on"); }
+  if (!quiet || !M.fitted) { fit(); M.fitted = true; }
+  place();
+  $("mnote").textContent = M.fail ? "No se pudo cargar el contorno del país; se muestran solo los puntos." : (pts.length ? pts.length + " en el mapa" : "No hay puntos con ubicación para mostrar") + (n > 0 ? " · " + n + " sin ubicación (véalos en la vista Lista)" : "");
+  if (M.sel) showSel(M.sel);
+}
+function place() {
+  var el = $("map"), v = M.vb; el.setAttribute("viewBox", v.join(" "));
+  var u = v[2] / (el.clientWidth || 360), pxs = {}; S.cur.forEach(function (p) { pxs[p.id] = p; });
+  el.querySelectorAll(".mk").forEach(function (g) {
+    var p = pxs[g.getAttribute("data-id")]; if (!p) return;
+    var x = p.lng, y = -p.lat, r = 9 * u, c = g.querySelector(".vs"), ht = g.querySelector(".hit");
+    ht.setAttribute("cx", x); ht.setAttribute("cy", y); ht.setAttribute("r", 22 * u);
+    if (c.tagName === "circle") { c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", r); }
+    else { c.setAttribute("x", x - r); c.setAttribute("y", y - r); c.setAttribute("width", 2 * r); c.setAttribute("height", 2 * r); }
+  });
+  var mu = $("mu"); if (S.me && mu) { var x = S.me.lng, y = -S.me.lat, r = 11 * u;
+    mu.innerHTML = '<path d="M' + (x - r) + " " + y + "H" + (x + r) + "M" + x + " " + (y - r) + "V" + (y + r) + '" stroke="#000" stroke-width="4" vector-effect="non-scaling-stroke" fill="none"/>'; }
+}
+function zoom(f, px, py) {
+  var el = $("map"), v = M.vb, rw = el.clientWidth || 360, rh = el.clientHeight || 400;
+  var fx = px == null ? .5 : px / rw, fy = py == null ? .5 : py / rh;
+  var nw = Math.min(Math.max(v[2] * f, .02), 12), nh = nw * v[3] / v[2];
+  M.vb = [v[0] + (v[2] - nw) * fx, v[1] + (v[3] - nh) * fy, nw, nh]; place();
+}
+function showSel(id) {
+  var p = S.pts.filter(function (x) { return x.id === id; })[0]; M.sel = id;
+  $("map").querySelectorAll(".mk").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === id); });
+  if (!p) { $("mdet").innerHTML = ""; return; }
+  p._e = estado(p); p._d = S.me || S.sel.k ? dist(p) : null; $("mdet").innerHTML = card(p);
+}
+(function () {
+  var el = $("map"), pts = {}, last = 0, start = null;
+  function rect() { return el.getBoundingClientRect(); }
+  el.addEventListener("pointerdown", function (e) { el.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; M.drag = 0; start = { x: e.clientX, y: e.clientY }; last = 0; });
+  el.addEventListener("pointermove", function (e) {
+    var p = pts[e.pointerId]; if (!p) return;
+    var ids = Object.keys(pts), r = rect(), u = M.vb[2] / r.width;
+    if (ids.length === 2) {
+      var o = pts[ids[0] == e.pointerId ? ids[1] : ids[0]], d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (d0 > 0 && d1 > 0) zoom(d0 / d1, (e.clientX + o.x) / 2 - r.left, (e.clientY + o.y) / 2 - r.top); M.drag = 9; return;
+    }
+    var dx = e.clientX - p.x, dy = e.clientY - p.y; pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) M.drag = 9;
+    if (M.drag) { M.vb = [M.vb[0] - dx * u, M.vb[1] - dy * u, M.vb[2], M.vb[3]]; place(); }
+  });
+  function up(e) { delete pts[e.pointerId]; }
+  el.addEventListener("pointerup", function (e) {
+    up(e); if (M.drag) return;
+    var t = document.elementFromPoint(e.clientX, e.clientY), g = t && t.closest && t.closest(".mk"); if (g) showSel(g.getAttribute("data-id"));
+  });
+  el.addEventListener("pointercancel", up);
+  el.addEventListener("wheel", function (e) { e.preventDefault(); var r = rect(); zoom(e.deltaY > 0 ? 1.25 : .8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  el.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("mk")) { e.preventDefault(); showSel(e.target.getAttribute("data-id")); } });
+  $("mz+").onclick = function () { zoom(.6); }; $("mz-").onclick = function () { zoom(1.6); };
+  $("mfit").onclick = function () { fit(); place(); };
+  window.addEventListener("resize", function () { if (S.view === "mapa") place(); });
+})();
 
 /* chips de cantón: se generan de los datos */
 function chips() {

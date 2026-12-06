@@ -36,6 +36,14 @@ docker compose exec -T mongo mongorestore --archive --gzip --drop < backups/acop
 3. Una verificación de más de 48 h se marca vencida en el panel y el portal la muestra como *por confirmar*.
 4. Toda creación, edición y cambio de estado queda en la colección `auditoria`. La API no ofrece ninguna ruta para editarla ni borrarla.
 
+## Vista de mapa
+
+Pestañas **Lista / Mapa**. El mapa se dibuja en SVG con los polígonos de cantón de geoecu: sin teselas ni servicios de terceros, y funciona sin señal una vez cargado. Respeta los mismos filtros que la lista. Círculo negro = verificado, cuadrado naranja = por confirmar, cruz = usted. Los puntos sin coordenadas se cuentan aparte y se ven en la lista. Admite arrastrar, pellizcar, rueda y botones de zoom.
+
+## Logos
+
+`portal/assets/elize-*.svg` son los wordmarks oficiales (blanco sobre la cabecera, negro en el pie). `isotipo.svg` usa la «e» real sobre el naranja de marca, para la pestaña y el ícono de instalación.
+
 ## Datos territoriales
 
 `portal/data/territorio.json` (24 provincias, 223 cantones con centroide, 1048 parroquias) y los polígonos simplificados `geo-cantones.json` y `geo-parroquias.json` salen de [geoecu](https://github.com/f-slg/geoecu) (CONALI, CC BY). Se regeneran con:
@@ -49,7 +57,6 @@ El portal identifica provincia, cantón y parroquia a partir del GPS **en el tel
 
 ## Pendiente (no incluido)
 
-- **Wordmark e isotipo reales de elize**: `portal/index.html` y `portal/assets/isotipo.svg` usan un texto provisional. Reemplácelos por los archivos de la marca.
 - **WhatsApp**: el webhook guarda texto, ubicación y el id de la imagen como reporte. Falta la extracción automática con el sistema de captura de datos y la respuesta automática (RF-W-03 a RF-W-06, Fase 2).
 - **Mapa para arrastrar el pin** (RF-A-04): hoy se geocodifica con Nominatim o se escriben las coordenadas a mano.
 - **Aviso de privacidad** revisado por asesoría legal (RS-05) y borrado de reportes a los 90 días (RS-03).

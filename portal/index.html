@@ -21,7 +21,7 @@ h1,h2,h3{font-weight:700;line-height:1.25;margin:0}
 a{color:inherit}
 :focus-visible{outline:3px solid #000;outline-offset:2px}
 header{background:linear-gradient(135deg,var(--ol),var(--or));padding:.9rem 0 1.1rem;position:relative}
-.logo{position:absolute;top:.7rem;right:1rem;font-weight:700;font-size:1.5rem;letter-spacing:-.02em;color:#fff;line-height:1}
+.logo{position:absolute;top:.9rem;right:1rem;width:102px;height:auto}
 header h1{font-size:1.75rem;padding-right:5rem;margin-top:.2rem}
 header p{margin:.4rem 0 0;max-width:34rem}
 .sos{display:flex;align-items:center;gap:.75rem;margin-top:.9rem;background:var(--cr);border:2px solid #000;border-radius:8px;padding:.4rem .5rem .4rem .8rem;min-height:44px}
@@ -58,6 +58,19 @@ input[type=search],select{width:100%;min-height:44px;padding:.4rem .6rem;font:30
 .acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
 .src{font-size:.85rem;margin-top:.6rem;border-top:1px solid var(--line);padding-top:.4rem}
 .grp{font-weight:700;margin:1.2rem 0 .4rem;padding-top:.6rem;border-top:2px solid #000}
+.tabs{display:flex;gap:.4rem;margin:.8rem 0 0}.tabs button{flex:1}
+.tabs button[aria-selected=true]{background:#000;color:var(--cr)}
+#mapw{margin:.6rem 0}
+#map{width:100%;height:62vh;min-height:320px;border:2px solid #000;border-radius:10px;background:#E9E8D2;touch-action:none;display:block;cursor:grab}
+#map .cn{fill:var(--cr);stroke:#7d7a58;stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#map .cn.on{fill:var(--ol)}
+#map .mk{cursor:pointer}#map .mk:focus-visible{outline:none}#map .mk:focus-visible .vs{stroke-width:4}
+#map .vs{stroke:#000;stroke-width:2;vector-effect:non-scaling-stroke}
+#map .v .vs{fill:#000;stroke:var(--cr)}#map .c .vs{fill:var(--or)}
+#map .sel .vs{stroke:#000;stroke-width:5}
+.mc{display:flex;gap:.4rem;margin:.4rem 0;flex-wrap:wrap;align-items:center}.mc .btn{min-width:44px;padding:.2rem .8rem}
+.leg{font-size:.9rem}.leg i{display:inline-block;width:14px;height:14px;border:2px solid #000;vertical-align:-2px;margin-right:.25rem}
+.leg .a{background:#000;border-radius:50%}.leg .b{background:var(--or)}
 .empty{border:2px dashed #000;border-radius:10px;padding:1rem;margin:1rem 0}
 section.i{padding:1.2rem 0;border-top:2px solid #000}
 section.i h2{font-size:1.3rem;margin-bottom:.4rem}
@@ -69,8 +82,8 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 #stale{background:#000;color:var(--cr);padding:.5rem 1rem;display:none}
 @media print{
  body{font-size:11pt;background:#fff;color:#000}
- header{background:none;border-bottom:2px solid #000}.logo{color:#000}
- .acts,.ctl,.sos,#stale,.noprint,.btn,.chips,footer .nopr{display:none!important}
+ header{background:none;border-bottom:2px solid #000}.logo{filter:invert(1)}
+ #mapw,.tabs,.acts,.ctl,.sos,#stale,.noprint,.btn,.chips,footer .nopr{display:none!important}
  .card{border:1px solid #000}.avisos{background:none}
  a[href^=tel]:after{content:""}
 }
@@ -80,7 +93,7 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 <div id="stale" role="status"></div>
 <header>
  <div class="w">
-  <span class="logo" aria-label="elize">elize</span>
+  <img class="logo" src="assets/elize-blanco.svg" alt="elize" width="102" height="20">
   <h1>Acopio Manabí</h1>
   <p>Dónde donar en la emergencia. Cada punto indica si fue verificado por teléfono.</p>
   <div class="sos"><span>Emergencias</span><a class="btn k" href="tel:911">Llamar al 911</a></div>
@@ -105,7 +118,18 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
   </div>
   <div class="chips" id="chips" role="group" aria-label="Filtrar por cantón"></div>
  </div>
+ <div class="tabs noprint" role="tablist" aria-label="Vista">
+  <button type="button" role="tab" id="tl" aria-selected="true" class="btn">Lista</button>
+  <button type="button" role="tab" id="tm" aria-selected="false" class="btn">Mapa</button>
+ </div>
  <p id="cnt" role="status" aria-live="polite"></p>
+ <div id="mapw" class="noprint" hidden>
+  <div class="mc"><button type="button" class="btn" id="mz+" aria-label="Acercar">+</button><button type="button" class="btn" id="mz-" aria-label="Alejar">−</button><button type="button" class="btn" id="mfit">Ajustar</button>
+   <span class="leg"><i class="a"></i>Verificado <i class="b"></i>Por confirmar <b>+</b> Usted</span></div>
+  <svg id="map" role="img" aria-label="Mapa del Ecuador con los centros de acopio. La misma información está en la vista Lista."></svg>
+  <p class="meta" id="mnote"></p>
+  <div id="mdet"></div>
+ </div>
  <div id="list"></div>
  <noscript><!--NS--><!--/NS--></noscript>
 
@@ -133,7 +157,7 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 </main>
 <footer>
  <div class="w">
-  <div class="lock">elize | Acopio Manabí</div>
+  <div class="lock"><img src="assets/elize-negro.svg" alt="elize" width="64" height="13" style="vertical-align:-1px"> | Acopio Manabí</div>
   <p>Reportes y contacto institucional: <a href="tel:0996491082">0996491082</a></p>
   <p>Contribución sin fines de lucro. La información puede cambiar sin aviso.</p>
   <p class="nopr">Límites territoriales: CONALI, vía geoecu (CC BY). Su ubicación se procesa en su teléfono y no se envía ni se guarda en ningún servidor.</p>
