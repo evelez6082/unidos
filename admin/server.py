@@ -169,7 +169,7 @@ class H(BaseHTTPRequestHandler):
             us = self.user()
             if not us: return self.out(401, {"error": "sesion"})
             adm = us["rol"] == "administrador"
-            if p == "/api/me": return self.out(200, {"nombre": us["nombre"], "rol": us["rol"]})
+            if p == "/api/me": return self.out(200, {"id": us["_id"], "nombre": us["nombre"], "rol": us["rol"]})
             if p == "/api/logout":
                 db().sesiones.delete_many({"usuario": us["_id"]})
                 return self.out(200, {"ok": 1}, extra={"Set-Cookie": "sid=; Max-Age=0; Path=/"})
@@ -205,6 +205,8 @@ class H(BaseHTTPRequestHandler):
                     d = self.json(); pw, sec = crear_usuario(d["correo"], d["nombre"], d["rol"]); return self.out(200, {"password": pw, "totp": sec})
             mm = re.fullmatch(r"/api/usuarios/([\w-]+)/clave", p)
             if mm and adm and m == "POST": return self.nueva_clave(us, mm.group(1))
+            mm = re.fullmatch(r"/api/usuarios/([\w-]+)/rol", p)
+            if mm and adm and m == "POST": return self.cambiar_rol(us, mm.group(1), self.json())
             if p == "/api/lote" and m == "POST": return self.lote(us)
             return self.out(404, {"error": "no existe"})
         except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
@@ -236,7 +238,23 @@ class H(BaseHTTPRequestHandler):
                                 "expira_en": datetime.now(timezone.utc) + timedelta(hours=8)})
         d0.usuarios.update_one({"_id": u["_id"]}, {"$set": {"intentos": 0, "ultimo_acceso": now()}})
         ck = "sid=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800%s" % (tok, "; Secure" if HTTPS else "")
-        return self.out(200, {"nombre": u["nombre"], "rol": u["rol"]}, extra={"Set-Cookie": ck})
+        return self.out(200, {"id": u["_id"], "nombre": u["nombre"], "rol": u["rol"]}, extra={"Set-Cookie": ck})
+
+    def cambiar_rol(self, us, uid, d):
+        """Cambia el rol. Al ascender a administrador se generan contraseña y clave TOTP nuevas (se muestran una vez). Cierra sus sesiones."""
+        rol = d.get("rol"); U = db().usuarios; u = U.find_one({"_id": uid})
+        if rol not in ("operador", "administrador"): return self.out(400, {"error": "rol no válido"})
+        if not u: return self.out(404, {"error": "no existe"})
+        if u["_id"] == us["_id"]: return self.out(400, {"error": "no puede cambiar su propio rol"})
+        if u["rol"] == rol: return self.out(200, {"rol": rol})
+        cambios = {"rol": rol}; res = {"rol": rol, "nombre": u["nombre"], "correo": u["correo"]}
+        if rol == "administrador":
+            pw = secrets.token_urlsafe(9); salt = secrets.token_hex(16)
+            cambios.update({"pw": hpw(pw, salt), "salt": salt, "totp": base64.b32encode(secrets.token_bytes(10)).decode(), "intentos": 0, "bloqueado_hasta": 0})
+            res.update({"password": pw, "totp": cambios["totp"]})
+        U.update_one({"_id": uid}, {"$set": cambios}); db().sesiones.delete_many({"usuario": uid})
+        audit(us["correo"], "usuario_cambio_rol", None, None, {"usuario": u["correo"], "de": u["rol"], "a": rol})
+        return self.out(200, res)
 
     def nueva_clave(self, us, uid):
         """Contraseña nueva (y, si es administrador, clave TOTP nueva). Cierra sus sesiones abiertas."""
