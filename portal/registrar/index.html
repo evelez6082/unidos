@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es-EC">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrar un centro de acopio · Dónde donar en Manabí</title>
+<meta name="description" content="Registre su centro de acopio. El equipo lo verifica por teléfono antes de publicarlo en Dónde donar en Manabí.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/isotipo.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Roboto;font-weight:300;font-display:swap;src:url(../fonts/roboto-300.woff2) format("woff2")}
+@font-face{font-family:Roboto;font-weight:700;font-display:swap;src:url(../fonts/roboto-700.woff2) format("woff2")}
+:root{--or:#1F6F43;--ol:#FFF3CD;--nk:#111;--line:#d9d9d9}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--nk);font:300 17px/1.6 Roboto,system-ui,sans-serif}
+.w{max-width:40rem;margin:0 auto;padding:0 1rem}
+h1,h2{font-weight:700;line-height:1.25;margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid #000;outline-offset:2px}
+header{border-bottom:2px solid #111;padding:.6rem 0 .7rem}
+header a{font-size:.95rem}
+header h1{font-size:1.4rem;margin-top:.3rem}
+header p{margin:.2rem 0 0;font-size:.95rem}
+form{padding:.6rem 0 2rem}
+fieldset{border:0;border-top:1px solid var(--line);margin:1rem 0 0;padding:.6rem 0 0}
+legend{font-weight:700;font-size:1.1rem;padding:0}
+label{display:block;font-weight:700;font-size:.92rem;margin:.7rem 0 .2rem}
+label small,.hint{font-weight:300;font-size:.85rem;color:#444}
+.hint{margin:.15rem 0 0}
+input[type=text],input[type=tel],select,textarea{width:100%;min-height:46px;padding:.45rem .6rem;font:300 1rem Roboto,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:8px}
+textarea{min-height:5rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+@media (max-width:30rem){.row{grid-template-columns:1fr}}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:.1rem .6rem;margin-top:.3rem}
+@media (max-width:22rem){.chk{grid-template-columns:1fr}}
+.chk label,.ok-line{display:flex;align-items:center;gap:.5rem;font-weight:300;font-size:.98rem;margin:0;min-height:40px;cursor:pointer}
+.chk input,.ok-line input{width:22px;height:22px;flex:none;accent-color:var(--or)}
+.ok-line{align-items:flex-start;margin-top:1rem}.ok-line input{margin-top:.3rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.4rem 1rem;border:2px solid #000;border-radius:8px;background:#fff;color:#000;font:700 1rem Roboto,sans-serif;cursor:pointer;text-decoration:none}
+.btn.p{background:var(--or);border-color:var(--or);color:#fff;width:100%;min-height:56px;font-size:1.1rem;margin-top:1.2rem}
+.btn:disabled{opacity:.6;cursor:wait}
+#geo{margin-top:.4rem}
+#geoinfo{font-size:.9rem;margin:.3rem 0 0}
+.err{background:#FEF3F2;border:2px solid #B42318;border-radius:8px;padding:.6rem .8rem;margin:1rem 0 0}
+.done{background:#ECFDF3;border:2px solid var(--or);border-radius:10px;padding:1rem;margin:1.2rem 0}
+.done h2{font-size:1.25rem}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+[aria-invalid=true]{border-color:#B42318!important;background:#FEF3F2!important}
+footer{border-top:1px solid var(--line);padding:1.2rem 0 2rem;font-size:.85rem;color:#444}
+</style>
+</head>
+<body>
+<header>
+ <div class="w">
+  <a href="../">← Volver a Dónde donar en Manabí</a>
+  <h1>Registrar un centro de acopio</h1>
+  <p>Complete los datos de su centro. El equipo lo llamará para verificarlo y luego lo publicará en el portal.</p>
+ </div>
+</header>
+<main class="w">
+<div id="ok" class="done" hidden role="status" tabindex="-1">
+ <h2>¡Gracias! Recibimos el registro.</h2>
+ <p>El equipo lo revisará y llamará al responsable para verificar los datos. Cuando se apruebe, aparecerá en el portal.</p>
+ <p><a class="btn" href="../">Ir al portal</a> <a class="btn" href="./">Registrar otro centro</a></p>
+</div>
+<form id="f" novalidate>
+ <p class="hint">Los campos con * son obligatorios.</p>
+
+ <fieldset>
+  <legend>El centro</legend>
+  <label for="nombre">Nombre del centro *</label>
+  <input type="text" id="nombre" maxlength="120" required placeholder="Ej.: Centro de acopio Parroquia Colón">
+  <label for="tipo">Tipo *</label>
+  <select id="tipo" required>
+   <option value="">Elija una opción</option>
+   <option>Acopio público</option><option>Acopio privado</option><option>Albergue</option><option>Cocina comunitaria</option><option>Punto móvil</option>
+  </select>
+  <label for="organizacion">Organización que lo administra <small>(opcional)</small></label>
+  <input type="text" id="organizacion" maxlength="120" placeholder="Ej.: GAD parroquial, iglesia, fundación, barrio">
+ </fieldset>
+
+ <fieldset>
+  <legend>Ubicación</legend>
+  <div class="row">
+   <div><label for="provincia">Provincia *</label><select id="provincia" required></select></div>
+   <div><label for="canton">Cantón *</label><select id="canton" required></select></div>
+  </div>
+  <label for="parroquia">Parroquia <small>(opcional)</small></label>
+  <select id="parroquia"></select>
+  <label for="direccion">Dirección *</label>
+  <input type="text" id="direccion" maxlength="200" required placeholder="Calle principal, número y calle secundaria">
+  <label for="referencia">Referencia <small>(opcional)</small></label>
+  <input type="text" id="referencia" maxlength="200" placeholder="Ej.: frente al parque central, junto a la iglesia">
+  <button type="button" class="btn" id="geo">Usar mi ubicación actual</button>
+  <p id="geoinfo" class="hint">Úsela solo si está en el centro ahora mismo. Así aparece en el mapa y en «los más cercanos».</p>
+ </fieldset>
+
+ <fieldset>
+  <legend>Atención</legend>
+  <label for="tel1">Teléfono del centro * <small>(se publicará)</small></label>
+  <input type="tel" id="tel1" inputmode="tel" maxlength="15" required placeholder="09XXXXXXXX">
+  <label for="tel2">Otro teléfono <small>(opcional, se publicará)</small></label>
+  <input type="tel" id="tel2" inputmode="tel" maxlength="15" placeholder="09XXXXXXXX o 05XXXXXXX">
+  <label for="horario">Horario de atención <small>(opcional)</small></label>
+  <input type="text" id="horario" maxlength="120" placeholder="Ej.: todos los días de 08:00 a 18:00">
+ </fieldset>
+
+ <fieldset>
+  <legend>Donaciones</legend>
+  <label id="recibe-l">¿Qué reciben? * <small>(marque todo lo que aplique)</small></label>
+  <div class="chk" id="recibe" role="group" aria-labelledby="recibe-l"></div>
+  <label for="otros">Otras cosas que reciben <small>(opcional, separadas por comas)</small></label>
+  <input type="text" id="otros" maxlength="200" placeholder="Ej.: comida para mascotas, sillas de ruedas">
+  <label for="urgente">¿Qué necesitan con más urgencia ahora? <small>(opcional, separadas por comas)</small></label>
+  <input type="text" id="urgente" maxlength="200" placeholder="Ej.: agua, pañales, colchones">
+ </fieldset>
+
+ <fieldset>
+  <legend>Quién registra</legend>
+  <p class="hint">Solo para que el equipo pueda verificar. Estos datos no se publican.</p>
+  <div class="row">
+   <div><label for="responsable">Su nombre *</label><input type="text" id="responsable" maxlength="120" required autocomplete="name"></div>
+   <div><label for="responsable_tel">Su teléfono *</label><input type="tel" id="responsable_tel" inputmode="tel" maxlength="15" required autocomplete="tel" placeholder="09XXXXXXXX"></div>
+  </div>
+  <label for="comentario">Comentario para el equipo <small>(opcional)</small></label>
+  <textarea id="comentario" maxlength="500"></textarea>
+  <div class="hp" aria-hidden="true"><label for="sitio_web">No llenar</label><input type="text" id="sitio_web" tabindex="-1" autocomplete="off"></div>
+  <label class="ok-line"><input type="checkbox" id="acepto" required> <span>Confirmo que los datos son reales y acepto que el equipo me llame para verificarlos. *</span></label>
+ </fieldset>
+
+ <div id="e" role="alert"></div>
+ <button class="btn p" id="send" type="submit">Enviar registro</button>
+</form>
+</main>
+<footer><div class="w"><p>El registro no se publica de inmediato: el equipo lo verifica primero. Sus datos personales no se publican.</p></div></footer>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, T = null, pos = null;
+  var ART = ["agua", "alimentos no perecibles", "leche", "comida para bebé", "pañales", "kit de higiene", "toallas sanitarias", "cloro", "detergente",
+    "medicinas básicas", "colchones", "cobijas", "ropa de cama", "ropa", "botas de caucho", "guantes", "palas", "carretillas", "escobas", "linternas", "baterías"];
+  $("recibe").innerHTML = ART.map(function (a, i) { return '<label><input type="checkbox" value="' + a + '" id="a' + i + '"> ' + a.charAt(0).toUpperCase() + a.slice(1) + "</label>"; }).join("");
+  function fill(el, items, first, sel) {
+    el.innerHTML = '<option value="">' + first + "</option>" + items.map(function (i) {
+      return '<option value="' + i.c + '"' + (i.c === sel ? " selected" : "") + ">" + (i.l || i.n).replace(/</g, "&lt;") + "</option>"; }).join("");
+  }
+  function cant() { var p = $("provincia").value; fill($("canton"), p ? T.cantones.filter(function (c) { return c.p === p; }) : [], "Elija el cantón"); parr(); }
+  function parr() { var k = $("canton").value; fill($("parroquia"), k ? T.parroquias.filter(function (r) { return r.k === k; }) : [], k ? "No sé / no aplica" : "Elija primero el cantón"); }
+  fetch("../data/territorio.json").then(function (r) { return r.json(); }).then(function (t) {
+    T = t; fill($("provincia"), T.provincias, "Elija la provincia", "13"); cant();
+  });
+  $("provincia").onchange = cant; $("canton").onchange = parr;
+
+  $("geo").onclick = function () {
+    var b = this, info = $("geoinfo");
+    if (!navigator.geolocation) { info.textContent = "Este teléfono no permite obtener la ubicación."; return; }
+    b.disabled = true; b.textContent = "Buscando ubicación…";
+    navigator.geolocation.getCurrentPosition(function (p) {
+      pos = { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) };
+      b.disabled = false; b.textContent = "Ubicación guardada ✓ (tocar para actualizar)";
+      info.textContent = "Coordenadas: " + pos.lat + ", " + pos.lng + " (precisión aproximada: " + Math.round(p.coords.accuracy) + " m).";
+    }, function () {
+      b.disabled = false; b.textContent = "Usar mi ubicación actual";
+      info.textContent = "No se pudo obtener la ubicación. Puede enviar el registro sin ella.";
+    }, { enableHighAccuracy: true, timeout: 15000 });
+  };
+
+  var tel = function (v) { var n = String(v).replace(/\D/g, ""); if (n.indexOf("593") === 0) n = "0" + n.slice(3); return /^0\d{8,9}$/.test(n) ? n : null; };
+  var list = function (v) { return v.split(",").map(function (s) { return s.trim(); }).filter(Boolean); };
+  var NOMBRES = { nombre: "nombre del centro", tipo: "tipo", provincia: "provincia", canton: "cantón", direccion: "dirección", telefonos: "teléfono del centro",
+    recibe: "qué reciben", responsable: "su nombre", responsable_tel: "su teléfono", acepto: "confirmación" };
+  var CAMPO = { telefonos: "tel1", recibe: "a0" };
+
+  function marcar(campos) {
+    Array.prototype.forEach.call(document.querySelectorAll("[aria-invalid]"), function (x) { x.removeAttribute("aria-invalid"); });
+    campos.forEach(function (c) { var el = $(CAMPO[c] || c); if (el) el.setAttribute("aria-invalid", "true"); });
+    if (campos.length) {
+      $("e").innerHTML = '<div class="err"><b>Revise estos datos:</b> ' + campos.map(function (c) { return NOMBRES[c] || c; }).join(", ") + ".</div>";
+      var f = $(CAMPO[campos[0]] || campos[0]); if (f) f.focus();
+    } else $("e").innerHTML = "";
+  }
+
+  $("f").onsubmit = function (ev) {
+    ev.preventDefault();
+    var recibe = Array.prototype.map.call(document.querySelectorAll("#recibe input:checked"), function (x) { return x.value; }).concat(list($("otros").value));
+    var tels = [tel($("tel1").value), tel($("tel2").value)].filter(Boolean);
+    var d = {
+      nombre: $("nombre").value.trim(), tipo: $("tipo").value, organizacion: $("organizacion").value.trim(),
+      provincia: $("provincia").value, canton: $("canton").value, parroquia: $("parroquia").value,
+      direccion: $("direccion").value.trim(), referencia: $("referencia").value.trim(), horario: $("horario").value.trim(),
+      telefonos: tels, recibe: recibe, urgente: list($("urgente").value),
+      responsable: $("responsable").value.trim(), responsable_tel: $("responsable_tel").value, comentario: $("comentario").value.trim(),
+      acepto: $("acepto").checked, sitio_web: $("sitio_web").value
+    };
+    if (pos) { d.lat = pos.lat; d.lng = pos.lng; }
+    var falta = ["nombre", "tipo", "provincia", "canton", "direccion"].filter(function (k) { return !d[k]; });
+    if (!tel($("tel1").value)) falta.push("telefonos");
+    if (!recibe.length) falta.push("recibe");
+    if (!d.responsable) falta.push("responsable");
+    if (!tel(d.responsable_tel)) falta.push("responsable_tel");
+    if (!d.acepto) falta.push("acepto");
+    marcar(falta); if (falta.length) return;
+    var b = $("send"); b.disabled = true; b.textContent = "Enviando…";
+    fetch("/api/registro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { j.status = r.status; throw j; } return j; }); })
+      .then(function () { $("f").hidden = true; $("ok").hidden = false; $("ok").focus(); window.scrollTo(0, 0); })
+      .catch(function (e) {
+        b.disabled = false; b.textContent = "Enviar registro";
+        if (e && e.campos) marcar(e.campos);
+        else $("e").innerHTML = '<div class="err">' + ((e && e.error) || "No se pudo enviar. Revise su conexión e intente de nuevo.") + "</div>";
+      });
+  };
+})();
+</script>
+</body>
+</html>

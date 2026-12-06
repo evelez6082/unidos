@@ -113,6 +113,13 @@ def limpiar(d):
     o["telefonos"] = [x for x in (norm_tel(t) for t in (d.get("telefonos") or [])) if x]
     return o
 
+def lugar(o):
+    """«Parroquia, Cantón, Provincia» con nombres, a partir de los códigos DPA."""
+    try: T = json.load(open(os.path.join(PORTAL, "data", "territorio.json"), encoding="utf-8"))
+    except Exception: return o.get("canton", "")
+    n = lambda lista, c: next((x.get("n") for x in T.get(lista, []) if x["c"] == c), None)
+    return ", ".join(x for x in (n("parroquias", o.get("parroquia")), n("cantones", o.get("canton")), n("provincias", o.get("provincia"))) if x)
+def hoy_ec(): return datetime.now(timezone(timedelta(hours=-5))).strftime("%Y-%m-%d")
 def faltan(o): return [k for k in OBLIG if not o.get(k)]
 def lim48(): return (datetime.now(timezone.utc) - timedelta(hours=48)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -151,6 +158,9 @@ class H(BaseHTTPRequestHandler):
             if not p.startswith("/api/"): return self.static(p)
             if m != "GET" and "application/json" not in self.headers.get("Content-Type", ""): return self.out(415, {"error": "json"})
             if p == "/api/login" and m == "POST": return self.login()
+            # Públicas: contador anónimo de visitas y registro de centros (entra como reporte, nunca se publica solo)
+            if p == "/api/visita" and m == "POST": return self.visita()
+            if p == "/api/registro" and m == "POST": return self.registro()
             us = self.user()
             if not us: return self.out(401, {"error": "sesion"})
             adm = us["rol"] == "administrador"
@@ -238,7 +248,53 @@ class H(BaseHTTPRequestHandler):
         d = db(); por = {}
         for r in d.puntos.find({}, {"estado": 1}): por[r["estado"]] = por.get(r["estado"], 0) + 1
         venc = sum(1 for r in d.puntos.find({"estado": "verificado"}) if (r["datos"].get("verificado_en") or "") < lim48())
-        return self.out(200, {"por_estado": por, "reportes_nuevos": d.reportes.count_documents({"estado": "nuevo"}), "propuestas": d.puntos.count_documents({"propuesta": {"$exists": True}}), "verificaciones_vencidas": venc})
+        vis = list(d.visitas.find().sort("_id", -1)); hoy = hoy_ec()
+        v = {"personas": sum(x.get("personas_nuevas", 0) for x in vis), "visitas": sum(x.get("cargas", 0) for x in vis),
+             "hoy": next((x.get("personas_dia", 0) for x in vis if x["_id"] == hoy), 0), "desde": vis[-1]["_id"] if vis else None,
+             "dias": [{"fecha": x["_id"], "personas": x.get("personas_dia", 0)} for x in vis[:7]]}
+        return self.out(200, {"por_estado": por, "reportes_nuevos": d.reportes.count_documents({"estado": "nuevo"}), "propuestas": d.puntos.count_documents({"propuesta": {"$exists": True}}), "verificaciones_vencidas": venc, "visitas": v})
+
+    def ip(self): return self.headers.get("X-Forwarded-For", "").split(",")[0].strip() or self.client_address[0]
+    def limite(self, clave, n):
+        """True si la clave ya hizo n o más peticiones en la última hora (la colección expira sola)."""
+        L = db().limites
+        if L.count_documents({"clave": clave}) >= n: return True
+        L.insert_one({"clave": clave, "ts": datetime.now(timezone.utc)}); return False
+
+    def visita(self):
+        """Contador anónimo: no guarda IP ni identificadores, solo totales por día (hora de Ecuador).
+        El portal marca en el propio teléfono si ya contó a esa persona hoy y si es su primera visita."""
+        d = self.json()
+        if self.limite("v:" + self.ip(), 1000): return self.out(200, {"ok": 1})
+        inc = {"cargas": 1}
+        if d.get("dia"): inc["personas_dia"] = 1
+        if d.get("nuevo"): inc["personas_nuevas"] = 1
+        db().visitas.update_one({"_id": hoy_ec()}, {"$inc": inc}, upsert=True)
+        return self.out(200, {"ok": 1})
+
+    def registro(self):
+        """Formulario público /registrar: crea un reporte con los datos ya estructurados para que el equipo lo acepte."""
+        d = self.json()
+        if d.get("sitio_web"): return self.out(200, {"ok": 1})  # trampa para robots
+        o = limpiar(d); o.pop("notas", None); o.pop("fuente", None)
+        resp = str(d.get("responsable", "")).strip()[:120]; rtel = norm_tel(d.get("responsable_tel", ""))
+        falta = [k for k in ("nombre", "tipo", "provincia", "canton", "direccion", "telefonos", "recibe") if not o.get(k)]
+        if not resp: falta.append("responsable")
+        if not rtel: falta.append("responsable_tel")
+        if o.get("tipo") and o["tipo"] not in TIPOS: falta.append("tipo")
+        if o.get("canton") and not o["canton"].startswith(o.get("provincia", "-")): falta.append("canton")
+        if not d.get("acepto"): falta.append("acepto")
+        if falta: return self.out(422, {"error": "faltan campos", "campos": falta})
+        if self.limite("r:" + self.ip(), 20): return self.out(429, {"error": "Recibimos varios registros desde su conexión. Intente de nuevo en una hora."})
+        coment = str(d.get("comentario", "")).strip()[:500]
+        o["notas"] = ("Registrado en línea por %s (%s)." % (resp, rtel)) + (" Comentario: " + coment if coment else "")
+        o["fuente"] = "Registro en línea del centro, %s" % hoy_ec()  # pública: sin datos de quien registra
+        txt = "%s · %s · %s\nDirección: %s\nTeléfonos: %s\nRecibe: %s%s\nRegistró: %s (%s)%s" % (
+            o["nombre"], o["tipo"], lugar(o), o["direccion"], ", ".join(o["telefonos"]), ", ".join(o["recibe"]),
+            ("\nUrgente: " + ", ".join(o["urgente"])) if o.get("urgente") else "", resp, rtel, ("\nComentario: " + coment) if coment else "")
+        db().reportes.insert_one({"_id": str(uuid.uuid4()), "canal": "formulario", "remitente": "%s · %s" % (resp, rtel), "contenido": txt,
+                                  "datos": o, "estado": "nuevo", "recibido_en": now()})
+        return self.out(200, {"ok": 1})
 
     def puntos_list(self):
         rows = []

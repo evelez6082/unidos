@@ -26,6 +26,7 @@ header h1{font-size:1.45rem}
 header p{margin:.1rem 0 0;font-size:.95rem}
 .sos{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:.5rem;min-height:48px;padding:.45rem 1rem;background:#B42318;color:#fff;border-radius:8px;font:700 1.05rem Roboto,sans-serif;text-decoration:none;box-shadow:0 2px 0 #7a170f;cursor:pointer}
 .sos:hover{background:#9f1f15}.sos:active{background:#8a1a12;box-shadow:none;transform:translateY(2px)}
+.reg{display:block;margin-top:.5rem;font-size:.95rem;text-underline-offset:3px}.reg b{font-weight:700}
 .sos svg{width:1.25rem;height:1.25rem;flex:none}.sos small{font:400 .95rem Roboto,sans-serif;opacity:.95}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:.4rem 1rem;border:2px solid #000;border-radius:8px;background:var(--cr);color:#000;font:700 1rem Roboto,sans-serif;text-decoration:none;cursor:pointer}
 .btn.p{background:var(--or);color:#fff;border-color:var(--or)}
@@ -96,7 +97,7 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 @media print{
  body{font-size:11pt;background:#fff;color:#000}
  header{border-bottom:2px solid #000}
- #mapw,.tabs,.acts,.ctl,.sos,#stale,.noprint,.btn,.chips,footer .nopr{display:none!important}
+ #mapw,.tabs,.acts,.ctl,.sos,.reg,#stale,.noprint,.btn,.chips,footer .nopr{display:none!important}
  .card{border:1px solid #000}.avisos{background:none}
  a[href^=tel]:after{content:""}
 }
@@ -109,6 +110,7 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
     <h1>Dónde donar en Manabí</h1>
   <p>Centros de acopio verificados por teléfono</p>
   <a class="sos" href="tel:911"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Llamar al 911 <small>· Emergencias</small></a>
+  <a class="reg" href="registrar/">¿Recibe donaciones? <b>Registre su centro de acopio</b></a>
  </div>
 </header>
 <div class="avisos" id="avisos" hidden role="region" aria-label="Avisos"><ul id="avl"></ul></div>
@@ -173,9 +175,10 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 </main>
 <footer>
  <div class="w">
+  <p><a href="registrar/">Registrar un centro de acopio</a></p>
   <p>Reportes y contacto: <a href="tel:0996491082">0996491082</a></p>
   <p>Contribución sin fines de lucro. La información puede cambiar sin aviso.</p>
-  <p class="nopr">Límites territoriales: CONALI, vía geoecu (CC BY). Su ubicación se procesa en su teléfono y no se envía ni se guarda en ningún servidor.</p>
+  <p class="nopr">Límites territoriales: CONALI, vía geoecu (CC BY). Su ubicación se procesa en su teléfono y no se envía ni se guarda en ningún servidor. Las visitas se cuentan sin guardar su IP ni datos personales.</p>
   <div class="firma"><span>Una iniciativa de Elize y CacicusTech · Te amo Manabí</span><img src="assets/elize-gris.svg" alt="elize" width="64" height="13"></div>
  </div>
 </footer>

@@ -332,4 +332,10 @@ Promise.all([t, g]).then(function () {
   syncSelects(); if (S.sel.k) $("fil").open = true; avisos(); chips(); needs(); render();
 }).catch(function () { $("list").innerHTML = '<div class="empty"><b>No se pudo cargar el listado.</b><br>Revise su conexión e intente de nuevo.</div>'; });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+/* Contador anónimo: el teléfono recuerda si ya se contó hoy; al servidor solo llegan dos marcas sí/no */
+(function () {
+  var hoy = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10), nuevo = !ls("visto"), dia = ls("vdia") !== hoy;
+  ls("visto", 1); ls("vdia", hoy);
+  try { fetch("/api/visita", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dia: dia, nuevo: nuevo }) }).catch(function () {}); } catch (e) {}
+})();
 })();

@@ -1,7 +1,10 @@
 #!/bin/sh
 # Copia el portal al volumen compartido con nginx. No pisa el último listado publicado.
 set -e
-for f in $(cd /app/portal-src && find . -type f ! -name publicado.json ! -name index.html); do
+# El volumen compartido con nginx puede nacer con dueño root (lo inicializa la imagen de nginx).
+# Se arregla como root y se sigue como el usuario sin privilegios.
+if [ "$(id -u)" = 0 ]; then chown -R acopio /portal; exec setpriv --reuid=acopio --regid=acopio --init-groups "$0" "$@"; fi
+for f in $(cd /app/portal-src && find . -type f ! -name publicado.json ! -path ./index.html); do
   mkdir -p "/portal/$(dirname "$f")"; cp "/app/portal-src/$f" "/portal/$f"
 done
 [ -f /portal/index.html ] || cp /app/portal-src/index.html /portal/index.html

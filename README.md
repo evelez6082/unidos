@@ -44,6 +44,11 @@ docker compose exec -T mongo mongorestore --archive --gzip --drop < backups/acop
 3. Una verificación de más de 48 h se marca vencida en el panel y el portal la muestra como *por confirmar*.
 4. Toda creación, edición y cambio de estado queda en la colección `auditoria`. La API no ofrece ninguna ruta para editarla ni borrarla.
 
+## Registro de centros y visitas
+
+- **`/registrar/`**: formulario público para que un centro se registre. Cada envío entra como *reporte* en el panel (Reportes) con los datos ya estructurados; nunca se publica solo. Un administrador lo acepta (queda *por confirmar*), lo revisa antes o lo descarta. El nombre y teléfono de quien registra quedan en las notas internas y no se publican. Límite: 20 registros por hora por conexión, más una trampa para robots.
+- **Visitas**: el portal avisa una vez por día y por dispositivo (marca guardada en el propio teléfono). El servidor guarda solo totales por día, sin IP ni identificadores. El Tablero muestra personas únicas, personas de hoy y visitas totales.
+
 ## Vista de mapa
 
 Pestañas **Lista / Mapa**. El mapa se dibuja en SVG con los polígonos de cantón de geoecu: sin teselas ni servicios de terceros, y funciona sin señal una vez cargado. Respeta los mismos filtros que la lista. Círculo negro = verificado, cuadrado naranja = por confirmar, cruz = usted. Los puntos sin coordenadas se cuentan aparte y se ven en la lista. Admite arrastrar, pellizcar, rueda y botones de zoom.
