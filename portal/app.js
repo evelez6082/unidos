@@ -48,7 +48,7 @@ function fechaHora(iso) {
 
 /* catálogo territorial */
 function fillSel(el, items, first) {
-  el.innerHTML = '<option value="">' + first + "</option>" + items.map(function (i) { return '<option value="' + i.c + '">' + esc(i.n) + "</option>"; }).join("");
+  el.innerHTML = '<option value="">' + first + "</option>" + items.map(function (i) { return '<option value="' + i.c + '">' + esc(i.l || i.n) + "</option>"; }).join("");
 }
 function syncSelects() {
   var T = S.T, s = S.sel;
