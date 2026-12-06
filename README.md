@@ -1,4 +1,4 @@
-# Unidos · Acopio Manabí
+# Unidos · Dónde donar en Manabí
 
 Directorio de centros de acopio verificado por teléfono, según el ERS v1.0. Se publica bajo la identidad de elize, sin fines de lucro.
 

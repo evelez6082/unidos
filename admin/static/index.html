@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-EC"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Panel · Acopio Manabí</title>
+<title>Panel · Dónde donar en Manabí</title>
 <style>
 @font-face{font-family:Roboto;font-weight:300;src:url(/fonts/roboto-300.woff2) format("woff2")}
 @font-face{font-family:Roboto;font-weight:700;src:url(/fonts/roboto-700.woff2) format("woff2")}
@@ -21,7 +21,7 @@ label{display:block;font-weight:700;font-size:.85rem;margin:.6rem 0 .1rem}input,
 .acts{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}.err{background:#000;color:#fff;padding:.5rem;border-radius:8px;margin:.5rem 0}
 .t{display:inline-block;border:1px solid #000;border-radius:99px;padding:0 .5rem;margin:.1rem}
 </style></head><body>
-<header><b>Panel · Acopio Manabí</b><nav id="nav" hidden></nav></header>
+<header><b>Panel · Dónde donar en Manabí</b><nav id="nav" hidden></nav></header>
 <main id="m"></main>
 <script>
 "use strict";
@@ -68,9 +68,9 @@ api("/me").then(function(u){ME=u;nav("cola");V.cola()}).catch(login);
 /* Datos de acceso para entregar al nuevo usuario: se muestran una sola vez y se copian con un toque */
 function credenciales(d,r){
 var url=location.origin+"/panel/",adm=d.rol=="administrador";
-var t="Hola "+d.nombre+", ya tienes acceso al panel de Acopio Manabí como "+d.rol+".\n\n"+
+var t="Hola "+d.nombre+", ya tienes acceso al panel de «Dónde donar en Manabí» (centros de acopio) como "+d.rol+".\n\n"+
 "Ingresa en: "+url+"\nCorreo: "+d.correo+"\nContraseña: "+r.password+"\n"+
-(adm?"\nComo administrador también necesitas un código de 6 dígitos:\n1. Instala Google Authenticator o Microsoft Authenticator.\n2. Toca + y elige «Ingresar clave de configuración».\n3. Cuenta: Acopio Manabí. Clave: "+r.totp+". Tipo: basada en tiempo.\n4. Al ingresar, escribe los 6 dígitos que muestra la app (cambian cada 30 s).\n":"")+
+(adm?"\nComo administrador también necesitas un código de 6 dígitos:\n1. Instala Google Authenticator o Microsoft Authenticator.\n2. Toca + y elige «Ingresar clave de configuración».\n3. Cuenta: Dónde donar en Manabí. Clave: "+r.totp+". Tipo: basada en tiempo.\n4. Al ingresar, escribe los 6 dígitos que muestra la app (cambian cada 30 s).\n":"")+
 "\nNo compartas estos datos. Tras 5 intentos fallidos el acceso se bloquea 15 minutos.";
 var box=document.createElement("div");box.className="card";box.id="cred";box.setAttribute("role","status");
 box.innerHTML='<h3>Usuario creado: datos de acceso</h3><p>Se muestran <b>una sola vez</b>. Cópielos y envíelos a '+esc(d.nombre)+' por un canal privado.</p><textarea id="credt" readonly rows="'+(adm?13:8)+'" style="width:100%;font:inherit;font-size:.92rem"></textarea><div class="acts"><button class="p" id="credc">Copiar datos de acceso</button><button id="credx">Listo, ya los envié</button></div>';

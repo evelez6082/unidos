@@ -304,8 +304,8 @@ $("rep").onclick = function () {
   location.href = "https://wa.me/" + REPORT + "?text=" + encodeURIComponent(t);
 };
 $("shr").onclick = function () {
-  var u = location.href.split("#")[0], t = "Acopio Manabí: dónde donar, verificado por teléfono.";
-  if (navigator.share) navigator.share({ title: "Acopio Manabí", text: t, url: u }).catch(function () {});
+  var u = location.href.split("#")[0], t = "Dónde donar en Manabí: centros de acopio verificados por teléfono.";
+  if (navigator.share) navigator.share({ title: "Dónde donar en Manabí", text: t, url: u }).catch(function () {});
   else location.href = "https://wa.me/?text=" + encodeURIComponent(t + " " + u);
 };
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acopio Manabí · API y panel de administración (Python + MongoDB).
+"""Dónde donar en Manabí · API y panel de administración (Python + MongoDB).
 
 Uso:
   python3 admin/server.py crear-usuario CORREO "Nombre" operador|administrador
