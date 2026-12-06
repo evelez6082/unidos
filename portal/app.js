@@ -81,8 +81,8 @@ function geolocate() {
     note("No se pudo obtener su ubicación. Elija provincia y cantón abajo; el listado sigue completo.");
   }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
 }
-function done(msg) { ls("loc", { me: S.me, sel: S.sel }); syncSelects(); render(); if (msg) note(msg); }
-function note(t) { var e = $("loc"); e.hidden = false; e.textContent = t; $("manual").open = true; }
+function done(msg) { ls("loc", { me: S.me, sel: S.sel }); syncSelects(); render(); if (msg) note(msg); else { var t = $("cnt"); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" }); } }
+function note(t) { var e = $("loc"); e.hidden = false; e.textContent = t; $("fil").open = true; $("manual").open = true; }
 function locLine() {
   var e = $("loc"), k = canton(S.sel.k), txt = "";
   var pr = S.sel.r && S.T.parroquias.filter(function (r) { return r.c === S.sel.r; })[0], pv = S.sel.p && S.T.provincias.filter(function (r) { return r.c === S.sel.p; })[0];
@@ -105,7 +105,7 @@ function haystack(p) {
   return norm([p.nombre, p.organizacion, p.sector, p.direccion, p.referencia, (canton(p.canton) || {}).n, (p.recibe || []).concat(p.urgente || []).join(" ")].join(" "));
 }
 function byName(a, b) { return a.nombre.localeCompare(b.nombre, "es"); }
-var chipSel = "";
+var chipSel = "", needSel = "";
 function render() {
   var q = norm($("q").value.trim()), onlyV = $("ov").checked, rad = +$("rd").value;
   var hasLoc = !!(S.me || S.sel.k);
@@ -115,6 +115,7 @@ function render() {
     if (q && haystack(p).indexOf(q) < 0) return false;
     if (S.sel.p && p.provincia !== S.sel.p) return false;
     if (chipSel && p.canton !== chipSel) return false;
+    if (needSel && (p.urgente || []).indexOf(needSel) < 0) return false;
     return true;
   });
   list.forEach(function (p) { p._d = hasLoc ? dist(p) : null; });
@@ -151,21 +152,23 @@ function render() {
 function waNum(t) { var n = String(t).replace(/\D/g, ""); return n.indexOf("593") === 0 ? n : "593" + n.replace(/^0/, ""); }
 function card(p) {
   var e = p._e, c = canton(p.canton), phones = p.telefonos || [], d = p._d, ds = "";
-  if (d) ds = d.same ? "En su cantón" : d.exact ? fmtKm(d.km) + " km" : "≈ " + fmtKm(d.km) + " km (entre cantones)";
-  function dd(k, v) { return v ? "<dt>" + k + "</dt><dd>" + esc(v) + "</dd>" : ""; }
-  function ls_(t, a, cls) { return a && a.length ? '<div class="need"><b>' + t + '</b><span class="' + (cls || "") + '">' + a.map(esc).join(", ") + "</span></div>" : ""; }
-  var tel = phones.map(function (t) { return '<a class="btn" href="tel:' + esc(t.replace(/[^\d+]/g, "")) + '">Llamar ' + esc(t) + "</a>"; }).join("");
-  var wa = phones[0] ? '<a class="btn" href="https://wa.me/' + waNum(phones[0]) + '" rel="noopener">WhatsApp</a>' : "";
+  if (d) ds = d.same ? "En su cantón" : d.exact ? fmtKm(d.km) + " km" : "≈ " + fmtKm(d.km) + " km";
   var q = p.lat != null && p.lng != null ? p.lat + "," + p.lng : [p.direccion, c && c.n, "Ecuador"].join(", ");
-  var how = '<a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(q) + '" rel="noopener">Cómo llegar</a>';
   var pr = p.parroquia && S.T.parroquias.filter(function (r) { return r.c === p.parroquia; })[0];
-  return '<article class="card"><span class="tag ' + e + '">' + (e === "v" ? "Verificado" : "Por confirmar") + "</span>" + (ds ? '<span class="dist">' + esc(ds) + "</span>" : "") +
+  function ln(k, v) { return v ? '<p class="l1"><b>' + k + ":</b> " + esc(v) + "</p>" : ""; }
+  var tel = phones[0] ? '<a class="btn k" href="tel:' + esc(phones[0].replace(/[^\d+]/g, "")) + '">Llamar</a>' : "";
+  var how = '<a class="btn p" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(q) + '" rel="noopener">Cómo llegar</a>';
+  var wa = phones[0] ? '<a class="btn sm" href="https://wa.me/' + waNum(phones[0]) + '" rel="noopener">WhatsApp</a>' : "";
+  var more = phones.slice(1).map(function (t) { return '<a class="btn sm" href="tel:' + esc(t.replace(/[^\d+]/g, "")) + '">Llamar ' + esc(t) + "</a>"; }).join("");
+  return '<article class="card"><div class="top2"><span class="tag ' + e + '">' + (e === "v" ? "Verificado" : "Por confirmar") + "</span>" + (ds ? '<span class="dist">' + esc(ds) + "</span>" : "") + "</div>" +
     "<h3>" + esc(p.nombre) + "</h3>" +
     '<p class="meta">' + esc([p.tipo, p.organizacion].filter(Boolean).join(" · ")) + " · " + esc((c ? c.n : "") + (pr ? ", " + pr.n : "") + (p.sector ? " · " + p.sector : "")) + "</p>" +
-    (e === "c" ? "<p><b>Llame antes de ir.</b></p>" : "") +
-    "<dl>" + dd("Dirección", p.direccion) + dd("Referencia", p.referencia) + dd("Horario", p.horario) + "</dl>" +
-    ls_("Necesita con urgencia", p.urgente, "u") + ls_("Recibe", p.recibe) + ls_("Ya tiene suficiente", p.saturado) +
-    '<div class="acts">' + tel + wa + how + "</div>" +
+    (p.urgente && p.urgente.length ? '<div class="urg"><b>Necesita hoy:</b> ' + p.urgente.map(esc).join(", ") + "</div>" : "") +
+    (e === "c" ? '<p class="l1"><b>Llame antes de ir.</b></p>' : "") +
+    ln("Dirección", p.direccion) + ln("Referencia", p.referencia) + ln("Horario", p.horario) +
+    '<div class="acts">' + how + tel + wa + more + "</div>" +
+    (p.recibe && p.recibe.length ? '<p class="need2"><b>Recibe:</b> ' + p.recibe.map(esc).join(", ") + "</p>" : "") +
+    (p.saturado && p.saturado.length ? '<p class="need2"><b>Ya tiene suficiente:</b> ' + p.saturado.map(esc).join(", ") + "</p>" : "") +
     '<p class="src">Fuente: ' + esc(p.fuente || "") + (p.verificado_en && p.estado === "verificado" ? " · Confirmado " + esc(fechaHora(p.verificado_en)) : "") + "</p></article>";
 }
 
@@ -281,6 +284,14 @@ function chips() {
   var names = ks.map(function (k) { return { c: k, n: (canton(k) || { n: k }).n }; }).sort(function (a, b) { return a.n.localeCompare(b.n, "es"); });
   box.innerHTML = [{ c: "", n: "Todos" }].concat(names).map(function (x) { return '<button type="button" class="chip" data-c="' + x.c + '" aria-pressed="' + (x.c === chipSel) + '">' + esc(x.n) + "</button>"; }).join("");
 }
+function needs() {
+  var cnt = {}, box = $("needc");
+  S.pts.forEach(function (p) { (p.urgente || []).forEach(function (t) { cnt[t] = (cnt[t] || 0) + 1; }); });
+  var ks = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a] || a.localeCompare(b, "es"); }).slice(0, 8);
+  $("nd").hidden = !ks.length;
+  box.innerHTML = ks.map(function (k) { return '<button type="button" class="chip" data-n="' + esc(k) + '" aria-pressed="' + (k === needSel) + '">' + esc(k) + " (" + cnt[k] + ")</button>"; }).join("");
+}
+$("needc").onclick = function (ev) { var b = ev.target.closest(".chip"); if (!b) return; var k = b.getAttribute("data-n"); needSel = needSel === k ? "" : k; needs(); render(); };
 $("chips").onclick = function (ev) { var b = ev.target.closest(".chip"); if (!b) return; chipSel = b.getAttribute("data-c"); chips(); render(); };
 
 function avisos() {
@@ -318,7 +329,7 @@ var g = get("data/territorio.json").then(function (T) { S.T = T; }).catch(functi
 Promise.all([t, g]).then(function () {
   var saved = ls("loc");
   if (saved && saved.sel) { S.sel = saved.sel; if (saved.me) S.me = saved.me; }
-  syncSelects(); if (S.sel.k) $("manual").open = true; avisos(); chips(); render();
+  syncSelects(); if (S.sel.k) $("fil").open = true; avisos(); chips(); needs(); render();
 }).catch(function () { $("list").innerHTML = '<div class="empty"><b>No se pudo cargar el listado.</b><br>Revise su conexión e intente de nuevo.</div>'; });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();
