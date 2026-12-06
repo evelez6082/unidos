@@ -4,21 +4,21 @@
 <style>
 @font-face{font-family:Roboto;font-weight:300;src:url(/fonts/roboto-300.woff2) format("woff2")}
 @font-face{font-family:Roboto;font-weight:700;src:url(/fonts/roboto-700.woff2) format("woff2")}
-body{margin:0;background:#F7F7ED;color:#000;font:300 16px/1.5 Roboto,system-ui,sans-serif}
-header{background:linear-gradient(135deg,#C8BF83,#E97006);padding:.7rem 1rem;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+body{margin:0;background:#fff;color:#000;font:300 16px/1.5 Roboto,system-ui,sans-serif}
+header{background:#fff;border-bottom:2px solid #111;padding:.7rem 1rem;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
 header b{font-size:1.3rem}main{max-width:52rem;margin:0 auto;padding:1rem}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:.3rem;overflow-x:auto;background:#F7F7ED;border-top:2px solid #000;padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom))}nav button{flex:none;min-width:76px}nav button.on{background:#000;color:#F7F7ED}main{padding-bottom:5rem}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:.3rem;overflow-x:auto;background:#fff;border-top:2px solid #000;padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom))}nav button{flex:none;min-width:76px}nav button.on{background:#000;color:#fff}main{padding-bottom:5rem}
 .tile{cursor:pointer;display:block;width:100%;text-align:left;font-weight:300}.tile b{font-size:1.6rem}
-.stick{position:sticky;bottom:4.3rem;background:#F7F7ED;padding:.5rem 0;border-top:2px solid #000;margin-top:1rem}
+.stick{position:sticky;bottom:4.3rem;background:#fff;padding:.5rem 0;border-top:2px solid #000;margin-top:1rem}
 .card .acts{display:grid;grid-template-columns:1fr 1fr}.card .acts .tel{grid-column:1/-1}.card b{font-weight:700}
-.big{min-height:52px;font-size:1.05rem}.tel{background:#000;color:#F7F7ED;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 1rem;border-radius:8px;font-weight:700;border:2px solid #000}
-button,input,select,textarea{font:inherit;min-height:44px;border:2px solid #000;border-radius:8px;padding:.3rem .6rem;background:#F7F7ED;color:#000}
-button{cursor:pointer;font-weight:700}button.p{background:#E97006}button.k{background:#000;color:#F7F7ED}
+.big{min-height:52px;font-size:1.05rem}.tel{background:#000;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 1rem;border-radius:8px;font-weight:700;border:2px solid #000}
+button,input,select,textarea{font:inherit;min-height:44px;border:2px solid #000;border-radius:8px;padding:.3rem .6rem;background:#fff;color:#000}
+button{cursor:pointer;font-weight:700}button.p{background:#1F6F43;color:#fff;border-color:#1F6F43}button.k{background:#000;color:#fff}
 label{display:block;font-weight:700;font-size:.85rem;margin:.6rem 0 .1rem}input,select,textarea{width:100%;box-sizing:border-box}
-.card{border:2px solid #000;border-radius:10px;padding:.7rem .9rem;margin:.6rem 0;background:#F7F7ED}
+.card{border:2px solid #000;border-radius:10px;padding:.7rem .9rem;margin:.6rem 0;background:#fff}
 .tag{display:inline-block;font-weight:700;font-size:.75rem;text-transform:uppercase;border:2px solid #000;border-radius:6px;padding:.15rem .4rem;margin-right:.3rem}
-.warn{background:#C8BF83}.row{display:grid;gap:.5rem}@media(min-width:36rem){.r3{grid-template-columns:1fr 1fr 1fr}.r2{grid-template-columns:1fr 1fr}}
-.acts{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}.err{background:#000;color:#F7F7ED;padding:.5rem;border-radius:8px;margin:.5rem 0}
+.warn{background:#FFF3CD}.row{display:grid;gap:.5rem}@media(min-width:36rem){.r3{grid-template-columns:1fr 1fr 1fr}.r2{grid-template-columns:1fr 1fr}}
+.acts{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}.err{background:#000;color:#fff;padding:.5rem;border-radius:8px;margin:.5rem 0}
 .t{display:inline-block;border:1px solid #000;border-radius:99px;padding:0 .5rem;margin:.1rem}
 </style></head><body>
 <header><b>Panel · Acopio Manabí</b><nav id="nav" hidden></nav></header>

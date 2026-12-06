@@ -40,9 +40,9 @@ docker compose exec -T mongo mongorestore --archive --gzip --drop < backups/acop
 
 Pestañas **Lista / Mapa**. El mapa se dibuja en SVG con los polígonos de cantón de geoecu: sin teselas ni servicios de terceros, y funciona sin señal una vez cargado. Respeta los mismos filtros que la lista. Círculo negro = verificado, cuadrado naranja = por confirmar, cruz = usted. Los puntos sin coordenadas se cuentan aparte y se ven en la lista. Admite arrastrar, pellizcar, rueda y botones de zoom.
 
-## Logos
+## Identidad
 
-`portal/assets/elize-*.svg` son los wordmarks oficiales (blanco sobre la cabecera, negro en el pie). `isotipo.svg` usa la «e» real sobre el naranja de marca, para la pestaña y el ícono de instalación.
+Diseño neutro a propósito: fondo blanco, verde para las acciones, ámbar para lo por confirmar y rojo solo para el 911. No lleva colores ni mensajes de marca. La firma va al final y discreta: «Una iniciativa de Elize y CacicusTech · Te amo Manabí», con el wordmark de elize en gris (`portal/assets/elize-gris.svg`). Los demás wordmarks quedan en `portal/assets/` por si se necesitan. Esto reemplaza la sección «Identidad visual elize» del ERS.
 
 ## Datos territoriales
 

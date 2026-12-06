@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Acopio Manabí · Dónde donar</title>
 <meta name="description" content="Directorio verificado por teléfono de centros de acopio en Manabí. Llame antes de ir.">
-<meta name="theme-color" content="#E97006">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/isotipo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/roboto-300.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Roboto;font-weight:300;font-display:swap;src:url(fonts/roboto-300.woff2) format("woff2")}
 @font-face{font-family:Roboto;font-weight:700;font-display:swap;src:url(fonts/roboto-700.woff2) format("woff2")}
-:root{--or:#E97006;--ol:#C8BF83;--cr:#F7F7ED;--nk:#000;--line:#d9d6bd}
+:root{--or:#1F6F43;--ol:#FFF3CD;--cr:#fff;--nk:#111;--line:#d9d9d9;--am:#F2B705}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--cr);color:var(--nk);font:300 17px/1.6 Roboto,system-ui,sans-serif}
@@ -20,16 +20,17 @@ body{margin:0;background:var(--cr);color:var(--nk);font:300 17px/1.6 Roboto,syst
 h1,h2,h3{font-weight:700;line-height:1.25;margin:0}
 a{color:inherit}
 :focus-visible{outline:3px solid #000;outline-offset:2px}
-header{background:linear-gradient(135deg,var(--ol),var(--or));padding:.6rem 0 .7rem;position:relative}
-.logo{position:absolute;top:.7rem;right:1rem;width:84px;height:auto}
-header h1{font-size:1.45rem;padding-right:6rem}
+header{background:#fff;border-bottom:2px solid #111;padding:.6rem 0 .7rem}
+
+header h1{font-size:1.45rem}
 header p{margin:.1rem 0 0;font-size:.95rem}
 .sos{display:flex;align-items:center;gap:.6rem;margin-top:.4rem;background:var(--cr);border:2px solid #000;border-radius:8px;padding:.15rem .25rem .15rem .7rem;min-height:44px}
 .sos span{flex:1;font-size:.95rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:.4rem 1rem;border:2px solid #000;border-radius:8px;background:var(--cr);color:#000;font:700 1rem Roboto,sans-serif;text-decoration:none;cursor:pointer}
-.btn.p{background:var(--or)}
+.btn.p{background:var(--or);color:#fff;border-color:var(--or)}
+.sos .btn{background:#B42318;color:#fff;border-color:#B42318}
 .btn.k{background:#000;color:var(--cr)}
-.avisos{background:var(--ol);color:#000;border-bottom:2px solid #000}
+.avisos{background:var(--ol);color:#111;border-bottom:1px solid #111}
 .avisos ul{list-style:none;margin:0;padding:.35rem 1rem;max-width:46rem;margin:0 auto}
 .avisos li{padding:.05rem 0;font-size:.92rem;line-height:1.35}.avisos li:before{content:"Aviso · ";font-weight:700}
 .ctl{padding:.7rem 0 .2rem}
@@ -49,7 +50,7 @@ input[type=search],select{width:100%;min-height:44px;padding:.4rem .6rem;font:30
 .card{background:var(--cr);border:2px solid #000;border-radius:10px;padding:.7rem .85rem;margin:0 0 .7rem;break-inside:avoid}
 .top2{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .card .tag{margin:0}.card h3{font-size:1.15rem;margin-top:.3rem}
-.urg{background:var(--ol);color:#000;border-radius:8px;padding:.35rem .6rem;margin:.4rem 0;font-size:.95rem}.urg b{font-weight:700}
+.urg{background:var(--ol);color:#111;border:1px solid #e0c866;border-radius:8px;padding:.35rem .6rem;margin:.4rem 0;font-size:.95rem}.urg b{font-weight:700}
 .l1{font-size:.92rem;margin:.15rem 0}.l1 b{font-weight:700}
 .card .acts{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.55rem}.card .acts .btn{width:100%;min-height:48px}.card .acts .sm{grid-column:auto;font-size:.9rem;min-height:44px}
 .need2{font-size:.9rem;margin:.2rem 0}.need2 b{font-weight:700}
@@ -59,8 +60,8 @@ input[type=search],select{width:100%;min-height:44px;padding:.4rem .6rem;font:30
 .card h3{font-size:1.2rem}
 .meta{font-size:.9rem;margin:.1rem 0 .5rem}
 .tag{display:inline-block;font:700 .8rem/1 Roboto,sans-serif;padding:.35rem .55rem;border:2px solid #000;border-radius:6px;letter-spacing:.03em;text-transform:uppercase;margin:0 .4rem .4rem 0}
-.tag.v{background:#000;color:var(--cr)}
-.tag.c{background:var(--ol);color:#000}
+.tag.v{background:var(--or);color:#fff;border-color:var(--or)}
+.tag.c{background:var(--ol);color:#111;border-color:#111}
 .dist{font-weight:700}
 .card dl{margin:.4rem 0;display:grid;grid-template-columns:auto 1fr;gap:.15rem .7rem;font-size:.95rem}
 .card dt{font-weight:700}.card dd{margin:0}
@@ -70,30 +71,31 @@ input[type=search],select{width:100%;min-height:44px;padding:.4rem .6rem;font:30
 .src{font-size:.85rem;margin-top:.6rem;border-top:1px solid var(--line);padding-top:.4rem}
 .grp{font-weight:700;margin:1.2rem 0 .4rem;padding-top:.6rem;border-top:2px solid #000}
 .tabs{display:flex;gap:.4rem;margin:.4rem 0 0}.tabs button{flex:1}
-.tabs button[aria-selected=true]{background:#000;color:var(--cr)}
+.tabs button[aria-selected=true]{background:#111;color:#fff}
 #mapw{margin:.6rem 0}
-#map{width:100%;height:62vh;min-height:320px;border:2px solid #000;border-radius:10px;background:#E9E8D2;touch-action:none;display:block;cursor:grab}
-#map .cn{fill:var(--cr);stroke:#7d7a58;stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-#map .cn.on{fill:var(--ol)}
+#map{width:100%;height:62vh;min-height:320px;border:2px solid #111;border-radius:10px;background:#EEF1F4;touch-action:none;display:block;cursor:grab}
+#map .cn{fill:#fff;stroke:#8a939c;stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#map .cn.on{fill:#DCEFE3}
 #map .mk{cursor:pointer}#map .mk:focus-visible{outline:none}#map .mk:focus-visible .vs{stroke-width:4}
 #map .vs{stroke:#000;stroke-width:2;vector-effect:non-scaling-stroke}
-#map .v .vs{fill:#000;stroke:var(--cr)}#map .c .vs{fill:var(--or)}
+#map .v .vs{fill:var(--or);stroke:#fff}#map .c .vs{fill:var(--am);stroke:#111}
 #map .sel .vs{stroke:#000;stroke-width:5}
 .mc{display:flex;gap:.4rem;margin:.4rem 0;flex-wrap:wrap;align-items:center}.mc .btn{min-width:44px;padding:.2rem .8rem}
 .leg{font-size:.9rem}.leg i{display:inline-block;width:14px;height:14px;border:2px solid #000;vertical-align:-2px;margin-right:.25rem}
-.leg .a{background:#000;border-radius:50%}.leg .b{background:var(--or)}
+.leg .a{background:var(--or);border-radius:50%}.leg .b{background:var(--am)}
 .empty{border:2px dashed #000;border-radius:10px;padding:1rem;margin:1rem 0}
 section.i{padding:1.2rem 0;border-top:2px solid #000}
 section.i h2{font-size:1.3rem;margin-bottom:.4rem}
 section.i ul{padding-left:1.2rem;margin:.3rem 0}
 .sub{background:var(--ol);padding:.7rem 1rem;border-radius:8px;margin:.8rem 0}
-footer{background:var(--cr);border-top:2px solid #000;padding:1.2rem 0 2rem;font-size:.9rem;overflow:hidden;position:relative}
+footer{background:#fff;border-top:1px solid var(--line);padding:1.2rem 0 2rem;font-size:.85rem;color:#444}
+footer .firma{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.8rem;color:#555}footer .firma img{height:13px;width:auto;opacity:.75}
 footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weight:700}
 .vis{position:absolute;left:-9999px}
 #stale{background:#000;color:var(--cr);padding:.5rem 1rem;display:none}
 @media print{
  body{font-size:11pt;background:#fff;color:#000}
- header{background:none;border-bottom:2px solid #000}.logo{filter:invert(1)}
+ header{border-bottom:2px solid #000}
  #mapw,.tabs,.acts,.ctl,.sos,#stale,.noprint,.btn,.chips,footer .nopr{display:none!important}
  .card{border:1px solid #000}.avisos{background:none}
  a[href^=tel]:after{content:""}
@@ -104,10 +106,9 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 <div id="stale" role="status"></div>
 <header>
  <div class="w">
-  <img class="logo" src="assets/elize-blanco.svg" alt="elize" width="102" height="20">
-  <h1>Acopio Manabí</h1>
+    <h1>Acopio Manabí</h1>
   <p>Dónde donar hoy · verificado por teléfono</p>
-  <div class="sos"><span>Emergencias</span><a class="btn k" href="tel:911">Llamar al 911</a></div>
+  <div class="sos"><span>Emergencias</span><a class="btn" href="tel:911">Llamar al 911</a></div>
  </div>
 </header>
 <div class="avisos" id="avisos" hidden role="region" aria-label="Avisos"><ul id="avl"></ul></div>
@@ -172,10 +173,10 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 </main>
 <footer>
  <div class="w">
-  <div class="lock"><img src="assets/elize-negro.svg" alt="elize" width="64" height="13" style="vertical-align:-1px"> | Acopio Manabí</div>
-  <p>Reportes y contacto institucional: <a href="tel:0996491082">0996491082</a></p>
+  <p>Reportes y contacto: <a href="tel:0996491082">0996491082</a></p>
   <p>Contribución sin fines de lucro. La información puede cambiar sin aviso.</p>
   <p class="nopr">Límites territoriales: CONALI, vía geoecu (CC BY). Su ubicación se procesa en su teléfono y no se envía ni se guarda en ningún servidor.</p>
+  <div class="firma"><span>Una iniciativa de Elize y CacicusTech · Te amo Manabí</span><img src="assets/elize-gris.svg" alt="elize" width="64" height="13"></div>
  </div>
 </footer>
 <script src="app.js" defer></script>
