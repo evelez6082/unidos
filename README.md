@@ -13,15 +13,23 @@ Directorio de centros de acopio verificado por teléfono, según el ERS v1.0. Se
 
 ## Despliegue
 
+Desde su computadora, un solo comando (instala Docker si falta):
+
 ```bash
-cp .env.example .env        # ajustar ACOPIO_HTTPS y, si aplica, claves de WhatsApp
+./deploy.sh root@178.105.88.21 ~/.ssh/id_rsa
+```
+
+Requisito previo: el registro DNS A de `acopio.cacicustech.com` debe apuntar al servidor. Caddy obtiene y renueva el certificado HTTPS solo. O manualmente en el servidor:
+
+```bash
+cp .env.example .env        # ajustar DOMINIO y, si aplica, claves de WhatsApp
 docker compose up -d --build
 docker compose exec app python /app/admin/server.py crear-usuario correo@elize.ec "Nombre" administrador
 ```
 
 El último comando imprime la contraseña y el secreto TOTP (segundo factor). Agréguelo a una app autenticadora. Los administradores exigen ese código al ingresar.
 
-El portal queda en `http://servidor/` y el panel en `http://servidor/panel/`. Ponga HTTPS delante (proxy o balanceador de elize) y deje `ACOPIO_HTTPS=1`. Si el subdominio final lo da el balanceador, solo debe apuntar al puerto `WEB_PORT`.
+El portal queda en `https://DOMINIO/` y el panel en `https://DOMINIO/panel/`. Si el servidor ya tiene otro proxy en los puertos 80/443, quite el servicio `caddy` y publique `web` en otro puerto.
 
 Restaurar un respaldo (pruébelo antes de la difusión masiva):
 

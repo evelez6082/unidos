@@ -21,14 +21,21 @@ services:
     image: nginx:1.27-alpine
     restart: unless-stopped
     depends_on: [app]
-    ports: ["${WEB_PORT:-80}:80"]
+    expose: ["80"]
     volumes:
       - portal:/usr/share/nginx/html:ro
       - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  caddy:   # HTTPS automático (Let's Encrypt) para el dominio configurado en .env
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["80:80", "443:443"]
+    environment: { DOMINIO: "${DOMINIO:-localhost}" }
+    volumes: [./docker/Caddyfile:/etc/caddy/Caddyfile:ro, caddy-data:/data]
   backup:   # respaldo diario de la base (RS-14); restaurar: ver README
     image: mongo:7
     restart: unless-stopped
     depends_on: [mongo]
     volumes: [./backups:/backups]
     entrypoint: ["/bin/sh","-c","while true; do mongodump --host mongo --db acopio --archive=/backups/acopio-$$(date +%F).gz --gzip; find /backups -name 'acopio-*.gz' -mtime +14 -delete; sleep 86400; done"]
-volumes: { mongo-data: {}, portal: {} }
+volumes: { mongo-data: {}, portal: {}, caddy-data: {} }
