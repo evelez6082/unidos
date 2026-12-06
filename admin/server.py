@@ -188,6 +188,8 @@ class H(BaseHTTPRequestHandler):
                     return self.out(200, [{"id": r["_id"], "nombre": r["nombre"], "correo": r["correo"], "rol": r["rol"], "activo": r["activo"], "ultimo_acceso": r.get("ultimo_acceso")} for r in db().usuarios.find()])
                 if m == "POST":
                     d = self.json(); pw, sec = crear_usuario(d["correo"], d["nombre"], d["rol"]); return self.out(200, {"password": pw, "totp": sec})
+            mm = re.fullmatch(r"/api/usuarios/([\w-]+)/clave", p)
+            if mm and adm and m == "POST": return self.nueva_clave(us, mm.group(1))
             if p == "/api/lote" and m == "POST": return self.lote(us)
             return self.out(404, {"error": "no existe"})
         except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
@@ -220,6 +222,17 @@ class H(BaseHTTPRequestHandler):
         d0.usuarios.update_one({"_id": u["_id"]}, {"$set": {"intentos": 0, "ultimo_acceso": now()}})
         ck = "sid=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800%s" % (tok, "; Secure" if HTTPS else "")
         return self.out(200, {"nombre": u["nombre"], "rol": u["rol"]}, extra={"Set-Cookie": ck})
+
+    def nueva_clave(self, us, uid):
+        """Contraseña nueva (y, si es administrador, clave TOTP nueva). Cierra sus sesiones abiertas."""
+        U = db().usuarios; u = U.find_one({"_id": uid})
+        if not u: return self.out(404, {"error": "no existe"})
+        if u["_id"] == us["_id"]: return self.out(400, {"error": "otro administrador debe restablecer su propia contraseña"})
+        pw = secrets.token_urlsafe(9); salt = secrets.token_hex(16); cambios = {"pw": hpw(pw, salt), "salt": salt, "intentos": 0, "bloqueado_hasta": 0}
+        if u["rol"] == "administrador": cambios["totp"] = base64.b32encode(secrets.token_bytes(10)).decode()
+        U.update_one({"_id": uid}, {"$set": cambios}); db().sesiones.delete_many({"usuario": uid})
+        audit(us["correo"], "usuario_nueva_clave", None, None, {"usuario": u["correo"]})
+        return self.out(200, {"password": pw, "totp": cambios.get("totp"), "nombre": u["nombre"], "correo": u["correo"], "rol": u["rol"]})
 
     def tablero(self):
         d = db(); por = {}
