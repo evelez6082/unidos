@@ -62,9 +62,9 @@ function canton(c) { return S.T && S.T.cantones.filter(function (x) { return x.c
 function geolocate() {
   var b = $("geo");
   if (!navigator.geolocation) { note("Este teléfono no permite ubicación. Elija su cantón abajo."); return; }
-  b.disabled = true; b.textContent = "Buscando ubicación…";
+  b.disabled = true; b.firstElementChild.textContent = "Buscando ubicación…";
   navigator.geolocation.getCurrentPosition(function (pos) {
-    b.disabled = false; b.textContent = "Ver los más cercanos";
+    b.disabled = false; b.firstElementChild.textContent = "Ver los más cercanos";
     var lat = pos.coords.latitude, lng = pos.coords.longitude;
     S.me = { lat: lat, lng: lng };
     Promise.all([get("data/geo-cantones.json"), get("data/geo-parroquias.json").catch(function () { return null; })]).then(function (g) {
@@ -77,15 +77,17 @@ function geolocate() {
       done("");
     });
   }, function () {
-    b.disabled = false; b.textContent = "Ver los más cercanos";
+    b.disabled = false; b.firstElementChild.textContent = "Ver los más cercanos";
     note("No se pudo obtener su ubicación. Elija provincia y cantón abajo; el listado sigue completo.");
   }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
 }
 function done(msg) { ls("loc", { me: S.me, sel: S.sel }); syncSelects(); render(); if (msg) note(msg); }
-function note(t) { var e = $("loc"); e.hidden = false; e.textContent = t; }
+function note(t) { var e = $("loc"); e.hidden = false; e.textContent = t; $("manual").open = true; }
 function locLine() {
   var e = $("loc"), k = canton(S.sel.k), txt = "";
-  if (S.me) txt = "Ordenado por distancia a su ubicación" + (k ? " · " + k.n : "") + ". ";
+  var pr = S.sel.r && S.T.parroquias.filter(function (r) { return r.c === S.sel.r; })[0], pv = S.sel.p && S.T.provincias.filter(function (r) { return r.c === S.sel.p; })[0];
+  var donde = [pr && pr.n, k && k.n, pv && pv.n].filter(function (x, i, l) { return x && l.indexOf(x) === i; }).join(", ");
+  if (S.me) txt = "Está en " + (donde || "una zona fuera del mapa") + ". Ordenado de más cerca a más lejos. ";
   else if (k) txt = "Ordenado desde " + k.n + ". ";
   if (txt) { e.hidden = false; e.innerHTML = esc(txt) + '<button type="button" id="chg">Cambiar ubicación</button>'; $("chg").onclick = reset; }
   else e.hidden = true;
@@ -316,7 +318,7 @@ var g = get("data/territorio.json").then(function (T) { S.T = T; }).catch(functi
 Promise.all([t, g]).then(function () {
   var saved = ls("loc");
   if (saved && saved.sel) { S.sel = saved.sel; if (saved.me) S.me = saved.me; }
-  syncSelects(); avisos(); chips(); render();
+  syncSelects(); if (S.sel.k) $("manual").open = true; avisos(); chips(); render();
 }).catch(function () { $("list").innerHTML = '<div class="empty"><b>No se pudo cargar el listado.</b><br>Revise su conexión e intente de nuevo.</div>'; });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();

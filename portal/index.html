@@ -33,6 +33,8 @@ header p{margin:.4rem 0 0;max-width:34rem}
 .avisos ul{list-style:none;margin:0;padding:.5rem 1rem;max-width:46rem;margin:0 auto}
 .avisos li{padding:.2rem 0}.avisos li:before{content:"Aviso · ";font-weight:700}
 .ctl{padding:1rem 0 .5rem}
+.btn.big{width:100%;flex-direction:column;min-height:64px;font-size:1.15rem;padding:.6rem 1rem}.btn.big small{font:300 .85rem Roboto,sans-serif;margin-top:.1rem}
+details#manual{margin:.6rem 0}details#manual summary::after{content:" ▾";margin-left:.4rem}details#manual[open] summary::after{content:" ▴"}details#manual summary{list-style:none;cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .ctl label{display:block;font-weight:700;font-size:.9rem;margin:.6rem 0 .2rem}
 input[type=search],select{width:100%;min-height:44px;padding:.4rem .6rem;font:300 1rem Roboto,sans-serif;background:var(--cr);color:#000;border:2px solid #000;border-radius:8px}
 .row{display:grid;gap:.5rem}
@@ -103,15 +105,16 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
 
 <main class="w">
  <div class="ctl noprint">
-  <button class="btn p" id="geo" type="button">Ver los más cercanos</button>
+  <button class="btn p big" id="geo" type="button"><span>Ver los más cercanos</span><small>Detecta dónde está y ordena los centros por distancia</small></button>
   <div class="loc" id="loc" hidden></div>
   <label for="q">Buscar por nombre, cantón, dirección o artículo</label>
   <input id="q" type="search" autocomplete="off" placeholder="Ejemplo: cloro, San Vicente">
+  <details id="manual"><summary>Elegir ubicación manualmente</summary>
   <div class="row three" id="sel">
    <div><label for="sp">Provincia</label><select id="sp"><option value="">Todas</option></select></div>
    <div><label for="sc">Cantón</label><select id="sc" disabled><option value="">Todos</option></select></div>
    <div><label for="sr">Parroquia</label><select id="sr" disabled><option value="">Todas</option></select></div>
-  </div>
+  </div></details>
   <div class="row two">
    <div><label for="rd">Radio de búsqueda</label><select id="rd"><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option><option value="0">Toda la provincia</option></select></div>
    <div class="sw"><input type="checkbox" id="ov"><label for="ov" style="margin:0">Solo verificados</label></div>
