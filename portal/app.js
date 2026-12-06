@@ -150,6 +150,18 @@ function render() {
   locLine();
 }
 function waNum(t) { var n = String(t).replace(/\D/g, ""); return n.indexOf("593") === 0 ? n : "593" + n.replace(/^0/, ""); }
+/* Fechas puntuales: hoy en Ecuador (UTC-5), formato legible y si ya pasaron todas */
+function hoyEC() { return new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10); }
+function fDia(f) { return new Date(f + "T12:00:00-05:00").toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Guayaquil" }).replace(",", ""); }
+function yLista(l) { return l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l.join(""); }
+function pasado(p) { return !!(p.fechas && p.fechas.length) && p.fechas[p.fechas.length - 1] < hoyEC(); }
+function cuando(p) {
+  if (!p.fechas || !p.fechas.length) return "";
+  var h = hoyEC(), fut = p.fechas.filter(function (f) { return f >= h; }), hoy = fut[0] === h, otras = fut.filter(function (f) { return f !== h; });
+  if (!fut.length) return "";
+  if (hoy) return '<div class="fx hoy"><b>Hoy recibe donaciones.</b>' + (otras.length ? " También el " + yLista(otras.map(fDia)) + "." : " Solo por hoy.") + "</div>";
+  return '<div class="fx"><b>Solo recibe el ' + yLista(fut.map(fDia)) + ".</b></div>";
+}
 function card(p) {
   var e = p._e, c = canton(p.canton), phones = p.telefonos || [], d = p._d, ds = "";
   if (d) ds = d.same ? "En su cantón" : d.exact ? fmtKm(d.km) + " km" : "≈ " + fmtKm(d.km) + " km";
@@ -164,7 +176,8 @@ function card(p) {
     "<h3>" + esc(p.nombre) + "</h3>" +
     '<p class="meta">' + esc([p.tipo, p.organizacion].filter(Boolean).join(" · ")) + " · " + esc((c ? c.n : "") + (pr ? ", " + pr.n : "") + (p.sector ? " · " + p.sector : "")) + "</p>" +
     (p.urgente && p.urgente.length ? '<div class="urg"><b>Necesita hoy:</b> ' + p.urgente.map(esc).join(", ") + "</div>" : "") +
-    (e === "c" ? '<p class="l1"><b>Llame antes de ir.</b></p>' : "") +
+    cuando(p) +
+    (e === "c" ? '<p class="l1"><b>' + (phones.length ? "Llame antes de ir." : "Confirme antes de ir: no tiene teléfono registrado.") + "</b></p>" : "") +
     ln("Dirección", p.direccion) + ln("Referencia", p.referencia) + ln("Horario", p.horario) +
     '<div class="acts">' + how + tel + wa + more + "</div>" +
     (p.recibe && p.recibe.length ? '<p class="need2"><b>Recibe:</b> ' + p.recibe.map(esc).join(", ") + "</p>" : "") +
@@ -320,10 +333,10 @@ function stale(ts) {
   e.textContent = "Sin conexión. Se muestra la copia del " + (ts ? fechaHora(ts) : "último acceso") + ". Puede estar desactualizada: llame antes de ir.";
 }
 var t = get("data/publicado.json?t=" + Math.floor(Date.now() / 6e4)).then(function (d) {
-  S.pts = d.puntos || []; S.avisos = d.avisos || []; ls("copia", d);
+  S.pts = (d.puntos || []).filter(function (p) { return !pasado(p); }); S.avisos = d.avisos || []; ls("copia", d);
 }).catch(function () {
   var d = ls("copia"); if (!d) throw 0;
-  S.pts = d.puntos || []; S.avisos = d.avisos || []; stale(d.actualizado);
+  S.pts = (d.puntos || []).filter(function (p) { return !pasado(p); }); S.avisos = d.avisos || []; stale(d.actualizado);
 });
 var g = get("data/territorio.json").then(function (T) { S.T = T; }).catch(function () { S.T = { provincias: [], cantones: [], parroquias: [] }; });
 Promise.all([t, g]).then(function () {

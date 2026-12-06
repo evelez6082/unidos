@@ -18,7 +18,7 @@ PORTAL = os.environ.get("PORTAL_DIR", os.path.join(ROOT, "..", "portal"))
 HTTPS = os.environ.get("ACOPIO_HTTPS") == "1"
 ESTADOS = ("borrador", "por_confirmar", "verificado", "cerrado")
 MEDIOS = ("llamada", "visita", "documento oficial")
-OBLIG = ("nombre", "tipo", "provincia", "canton", "direccion", "telefonos", "recibe", "fuente")
+OBLIG = ("nombre", "tipo", "provincia", "canton", "direccion", "recibe", "fuente")  # teléfono opcional: sin él no se muestra «Llamar»
 TIPOS = ("Acopio público", "Acopio privado", "Albergue", "Cocina comunitaria", "Punto móvil")
 
 def now(): return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -81,11 +81,14 @@ def html_nojs(out):
     except Exception: T = {"cantones": []}
     cn = {c["c"]: c["n"] for c in T["cantones"]}
     rows = []
+    hoy = hoy_ec()
     for p in sorted(out["puntos"], key=lambda p: (p["estado"] != "verificado", cn.get(p["canton"], ""), p["nombre"])):
-        v = p["estado"] == "verificado"
-        rows.append("<article class=card><span class='tag %s'>%s</span><h3>%s</h3><p class=meta>%s · %s</p><p>%s · %s</p><p>Tel: %s</p><p>Recibe: %s</p><p class=src>Fuente: %s</p></article>" % (
-            "v" if v else "c", "Verificado" if v else "Por confirmar · Llame antes de ir", esc(p["nombre"]), esc(p.get("tipo")), esc(cn.get(p["canton"])),
-            esc(p.get("direccion")), esc(p.get("horario")), esc(", ".join(p.get("telefonos", []))), esc(", ".join(p.get("recibe", []))), esc(p.get("fuente"))))
+        if p.get("fechas") and max(p["fechas"]) < hoy: continue  # sus fechas ya pasaron
+        v = p["estado"] == "verificado"; tels = ", ".join(p.get("telefonos", []))
+        rows.append("<article class=card><span class='tag %s'>%s</span><h3>%s</h3><p class=meta>%s · %s</p>%s<p>%s · %s</p>%s<p>Recibe: %s</p><p class=src>Fuente: %s</p></article>" % (
+            "v" if v else "c", "Verificado" if v else ("Por confirmar · Llame antes de ir" if tels else "Por confirmar · Confirme antes de ir"), esc(p["nombre"]), esc(p.get("tipo")), esc(cn.get(p["canton"])),
+            ("<p><b>Solo recibe: %s</b></p>" % esc(", ".join(f for f in p["fechas"] if f >= hoy))) if p.get("fechas") else "",
+            esc(p.get("direccion")), esc(p.get("horario")), ("<p>Tel: %s</p>" % esc(tels)) if tels else "", esc(", ".join(p.get("recibe", []))), esc(p.get("fuente"))))
     blk = "<!--NS--><p><b>Listado sin JavaScript.</b> Actualizado: %s</p>%s<!--/NS-->" % (esc(out["actualizado"]), "".join(rows))
     f = os.path.join(PORTAL, "index.html")
     try: s = open(f, encoding="utf-8").read()
@@ -111,6 +114,8 @@ def limpiar(d):
     for k in ("recibe", "urgente", "saturado"):
         o[k] = [str(x).strip().lower() for x in (d.get(k) or []) if str(x).strip()]
     o["telefonos"] = [x for x in (norm_tel(t) for t in (d.get("telefonos") or [])) if x]
+    # Fechas puntuales (AAAA-MM-DD). Vacío = recibe de forma permanente.
+    o["fechas"] = sorted({str(f) for f in (d.get("fechas") or []) if re.fullmatch(r"20\d\d-[01]\d-[0-3]\d", str(f))})[:31]
     return o
 
 def lugar(o):
@@ -278,7 +283,8 @@ class H(BaseHTTPRequestHandler):
         if d.get("sitio_web"): return self.out(200, {"ok": 1})  # trampa para robots
         o = limpiar(d); o.pop("notas", None); o.pop("fuente", None)
         resp = str(d.get("responsable", "")).strip()[:120]; rtel = norm_tel(d.get("responsable_tel", ""))
-        falta = [k for k in ("nombre", "tipo", "provincia", "canton", "direccion", "telefonos", "recibe") if not o.get(k)]
+        falta = [k for k in ("nombre", "tipo", "provincia", "canton", "direccion", "recibe") if not o.get(k)]
+        if d.get("solo_fechas") and not o["fechas"]: falta.append("fechas")
         if not resp: falta.append("responsable")
         if not rtel: falta.append("responsable_tel")
         if o.get("tipo") and o["tipo"] not in TIPOS: falta.append("tipo")
@@ -289,8 +295,9 @@ class H(BaseHTTPRequestHandler):
         coment = str(d.get("comentario", "")).strip()[:500]
         o["notas"] = ("Registrado en línea por %s (%s)." % (resp, rtel)) + (" Comentario: " + coment if coment else "")
         o["fuente"] = "Registro en línea del centro, %s" % hoy_ec()  # pública: sin datos de quien registra
-        txt = "%s · %s · %s\nDirección: %s\nTeléfonos: %s\nRecibe: %s%s\nRegistró: %s (%s)%s" % (
-            o["nombre"], o["tipo"], lugar(o), o["direccion"], ", ".join(o["telefonos"]), ", ".join(o["recibe"]),
+        txt = "%s · %s · %s\nDirección: %s\nTeléfonos: %s\nCuándo: %s\nRecibe: %s%s\nRegistró: %s (%s)%s" % (
+            o["nombre"], o["tipo"], lugar(o), o["direccion"], ", ".join(o["telefonos"]) or "sin teléfono",
+            ("solo " + ", ".join(o["fechas"])) if o["fechas"] else "todos los días", ", ".join(o["recibe"]),
             ("\nUrgente: " + ", ".join(o["urgente"])) if o.get("urgente") else "", resp, rtel, ("\nComentario: " + coment) if coment else "")
         db().reportes.insert_one({"_id": str(uuid.uuid4()), "canal": "formulario", "remitente": "%s · %s" % (resp, rtel), "contenido": txt,
                                   "datos": o, "estado": "nuevo", "recibido_en": now()})

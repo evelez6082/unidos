@@ -45,6 +45,7 @@ textarea{min-height:5rem}
 .err{background:#FEF3F2;border:2px solid #B42318;border-radius:8px;padding:.6rem .8rem;margin:1rem 0 0}
 .done{background:#ECFDF3;border:2px solid var(--or);border-radius:10px;padding:1rem;margin:1.2rem 0}
 .done h2{font-size:1.25rem}
+#flist .frow{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}#flist input{flex:1;min-height:46px;padding:.4rem .6rem;font:300 1rem Roboto,sans-serif;border:2px solid #000;border-radius:8px;background:#fff}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 [aria-invalid=true]{border-color:#B42318!important;background:#FEF3F2!important}
 footer{border-top:1px solid var(--line);padding:1.2rem 0 2rem;font-size:.85rem;color:#444}
@@ -98,8 +99,18 @@ footer{border-top:1px solid var(--line);padding:1.2rem 0 2rem;font-size:.85rem;c
 
  <fieldset>
   <legend>Atención</legend>
-  <label for="tel1">Teléfono del centro * <small>(se publicará)</small></label>
-  <input type="tel" id="tel1" inputmode="tel" maxlength="15" required placeholder="09XXXXXXXX">
+  <label id="cuando-l">¿Cuándo recibe donaciones? *</label>
+  <div role="radiogroup" aria-labelledby="cuando-l">
+   <label class="ok-line" style="margin-top:.2rem"><input type="radio" name="cuando" value="" checked> <span>Todos los días, de forma permanente</span></label>
+   <label class="ok-line" style="margin-top:0"><input type="radio" name="cuando" value="f"> <span>Solo en uno o varios días puntuales</span></label>
+  </div>
+  <div id="fechas" hidden>
+   <div id="flist"></div>
+   <button type="button" class="btn" id="fadd" style="margin-top:.4rem">+ Agregar otro día</button>
+   <p class="hint">Pasados esos días, el centro deja de mostrarse en el portal.</p>
+  </div>
+  <label for="tel1">Teléfono del centro <small>(opcional, se publicará)</small></label>
+  <input type="tel" id="tel1" inputmode="tel" maxlength="15" placeholder="09XXXXXXXX">
   <label for="tel2">Otro teléfono <small>(opcional, se publicará)</small></label>
   <input type="tel" id="tel2" inputmode="tel" maxlength="15" placeholder="09XXXXXXXX o 05XXXXXXX">
   <label for="horario">Horario de atención <small>(opcional)</small></label>
@@ -165,11 +176,23 @@ footer{border-top:1px solid var(--line);padding:1.2rem 0 2rem;font-size:.85rem;c
     }, { enableHighAccuracy: true, timeout: 15000 });
   };
 
+  var hoy = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
+  function fila(v) {
+    var d = document.createElement("div"); d.className = "frow";
+    d.innerHTML = '<input type="date" min="' + hoy + '" aria-label="Día" value="' + (v || "") + '"><button type="button" class="btn">Quitar</button>';
+    d.querySelector("button").onclick = function () { d.remove(); if (!$("flist").children.length) fila(); };
+    $("flist").appendChild(d);
+  }
+  function soloFechas() { return (document.querySelector("input[name=cuando]:checked") || {}).value === "f"; }
+  Array.prototype.forEach.call(document.querySelectorAll("input[name=cuando]"), function (r) {
+    r.onchange = function () { $("fechas").hidden = !soloFechas(); if (soloFechas() && !$("flist").children.length) fila(); };
+  });
+  $("fadd").onclick = function () { fila(); };
   var tel = function (v) { var n = String(v).replace(/\D/g, ""); if (n.indexOf("593") === 0) n = "0" + n.slice(3); return /^0\d{8,9}$/.test(n) ? n : null; };
   var list = function (v) { return v.split(",").map(function (s) { return s.trim(); }).filter(Boolean); };
   var NOMBRES = { nombre: "nombre del centro", tipo: "tipo", provincia: "provincia", canton: "cantón", direccion: "dirección", telefonos: "teléfono del centro",
-    recibe: "qué reciben", responsable: "su nombre", responsable_tel: "su teléfono", acepto: "confirmación" };
-  var CAMPO = { telefonos: "tel1", recibe: "a0" };
+    recibe: "qué reciben", fechas: "días en que recibe", tel2: "otro teléfono", responsable: "su nombre", responsable_tel: "su teléfono", acepto: "confirmación" };
+  var CAMPO = { telefonos: "tel1", recibe: "a0", fechas: "fadd" };
 
   function marcar(campos) {
     Array.prototype.forEach.call(document.querySelectorAll("[aria-invalid]"), function (x) { x.removeAttribute("aria-invalid"); });
@@ -190,11 +213,14 @@ footer{border-top:1px solid var(--line);padding:1.2rem 0 2rem;font-size:.85rem;c
       direccion: $("direccion").value.trim(), referencia: $("referencia").value.trim(), horario: $("horario").value.trim(),
       telefonos: tels, recibe: recibe, urgente: list($("urgente").value),
       responsable: $("responsable").value.trim(), responsable_tel: $("responsable_tel").value, comentario: $("comentario").value.trim(),
-      acepto: $("acepto").checked, sitio_web: $("sitio_web").value
+      acepto: $("acepto").checked, sitio_web: $("sitio_web").value, solo_fechas: soloFechas(),
+      fechas: soloFechas() ? Array.prototype.map.call(document.querySelectorAll("#flist input"), function (x) { return x.value; }).filter(Boolean) : []
     };
     if (pos) { d.lat = pos.lat; d.lng = pos.lng; }
     var falta = ["nombre", "tipo", "provincia", "canton", "direccion"].filter(function (k) { return !d[k]; });
-    if (!tel($("tel1").value)) falta.push("telefonos");
+    if ($("tel1").value.trim() && !tel($("tel1").value)) falta.push("telefonos");
+    if ($("tel2").value.trim() && !tel($("tel2").value)) falta.push("tel2");
+    if (d.solo_fechas && !d.fechas.length) falta.push("fechas");
     if (!recibe.length) falta.push("recibe");
     if (!d.responsable) falta.push("responsable");
     if (!tel(d.responsable_tel)) falta.push("responsable_tel");
