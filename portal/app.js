@@ -226,7 +226,7 @@ function drawMap(quiet) {
   var pts = mapPts(), n = S.cur.length - pts.length;
   el.innerHTML = '<g id="mb">' + M.base + '</g><g id="mk">' + pts.map(function (p) {
     var e = p._e === "v" ? "v" : "c", nm = p.nombre + ". " + (e === "v" ? "Verificado" : "Por confirmar");
-    return '<g class="mk ' + e + (p.id === M.sel ? " sel" : "") + '" data-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="' + esc(nm) + '"><circle class="hit" fill="transparent"/>' + (e === "v" ? '<circle class="vs"/>' : '<rect class="vs"/>') + "</g>";
+    return '<g class="mk ' + e + (p.id === M.sel ? " sel" : "") + '" data-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="' + esc(nm) + '"><circle class="hit" fill="transparent"/><path class="pin"/><circle class="pi"/>' + (e === "v" ? '<path class="pg"/>' : '<circle class="pd"/>') + "</g>";
   }).join("") + '</g><g id="mu"></g>';
   var kc = S.sel.k; if (kc) { var pe = el.querySelector('.cn[data-c="' + kc + '"]'); if (pe) pe.classList.add("on"); }
   if (!quiet || !M.fitted) { fit(); M.fitted = true; }
@@ -239,13 +239,18 @@ function place() {
   var u = v[2] / (el.clientWidth || 360), pxs = {}; S.cur.forEach(function (p) { pxs[p.id] = p; });
   el.querySelectorAll(".mk").forEach(function (g) {
     var p = pxs[g.getAttribute("data-id")]; if (!p) return;
-    var x = p.lng, y = -p.lat, r = 9 * u, c = g.querySelector(".vs"), ht = g.querySelector(".hit");
-    ht.setAttribute("cx", x); ht.setAttribute("cy", y); ht.setAttribute("r", 22 * u);
-    if (c.tagName === "circle") { c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", r); }
-    else { c.setAttribute("x", x - r); c.setAttribute("y", y - r); c.setAttribute("width", 2 * r); c.setAttribute("height", 2 * r); }
+    // Pin de ubicación de ~25×33 px: la punta queda sobre las coordenadas del centro, sea cual sea el zoom
+    var x = p.lng, y = -p.lat, k = 1.05 * u, ht = g.querySelector(".hit"), cy = y - 19 * k, f = function (n) { return +n.toFixed(6); };
+    ht.setAttribute("cx", f(x)); ht.setAttribute("cy", f(y - 12 * k)); ht.setAttribute("r", f(19 * k));
+    g.querySelector(".pin").setAttribute("d", "M" + f(x) + " " + f(y) + "C" + f(x) + " " + f(y) + " " + f(x - 10 * k) + " " + f(y - 11.5 * k) + " " + f(x - 10 * k) + " " + f(cy) +
+      "A" + f(10 * k) + " " + f(10 * k) + " 0 0 1 " + f(x + 10 * k) + " " + f(cy) + "C" + f(x + 10 * k) + " " + f(y - 11.5 * k) + " " + f(x) + " " + f(y) + " " + f(x) + " " + f(y) + "Z");
+    var pi = g.querySelector(".pi"); pi.setAttribute("cx", f(x)); pi.setAttribute("cy", f(cy)); pi.setAttribute("r", f(5.2 * k));
+    var pg = g.querySelector(".pg"), pd = g.querySelector(".pd");
+    if (pg) pg.setAttribute("d", "M" + f(x - 2.6 * k) + " " + f(cy + .2 * k) + "L" + f(x - .6 * k) + " " + f(cy + 2.3 * k) + "L" + f(x + 2.8 * k) + " " + f(cy - 1.9 * k));
+    if (pd) { pd.setAttribute("cx", f(x)); pd.setAttribute("cy", f(cy)); pd.setAttribute("r", f(2 * k)); }
   });
-  var mu = $("mu"); if (S.me && mu) { var x = S.me.lng, y = -S.me.lat, r = 11 * u;
-    mu.innerHTML = '<path d="M' + (x - r) + " " + y + "H" + (x + r) + "M" + x + " " + (y - r) + "V" + (y + r) + '" stroke="#000" stroke-width="4" vector-effect="non-scaling-stroke" fill="none"/>'; }
+  var mu = $("mu"); if (S.me && mu) { var x = S.me.lng, y = -S.me.lat;
+    mu.innerHTML = '<circle class="halo" cx="' + x + '" cy="' + y + '" r="' + 17 * u + '"/><circle class="you" cx="' + x + '" cy="' + y + '" r="' + 7 * u + '"/>'; }
 }
 function zoom(f, px, py) {
   var el = $("map"), v = M.vb, rw = el.clientWidth || 360, rh = el.clientHeight || 400;
@@ -255,7 +260,10 @@ function zoom(f, px, py) {
 }
 function showSel(id) {
   var p = S.pts.filter(function (x) { return x.id === id; })[0]; M.sel = id;
-  $("map").querySelectorAll(".mk").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === id); });
+  $("map").querySelectorAll(".mk").forEach(function (g) {
+    var on = g.getAttribute("data-id") === id; g.classList.toggle("sel", on);
+    if (on && g.parentNode.lastChild !== g) g.parentNode.appendChild(g);  // el seleccionado queda por encima de los demás
+  });
   if (!p) { $("mdet").innerHTML = ""; return; }
   p._e = estado(p); p._d = S.me || S.sel.k ? dist(p) : null; $("mdet").innerHTML = card(p);
 }

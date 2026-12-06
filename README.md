@@ -55,7 +55,9 @@ Pestañas **Lista / Mapa**. El mapa se dibuja en SVG con los polígonos de cant�
 
 ## Identidad
 
-Diseño neutro a propósito: fondo blanco, verde para las acciones, ámbar para lo por confirmar y rojo solo para el 911. No lleva colores ni mensajes de marca. La firma va al final y discreta: «Una iniciativa de Elize y CacicusTech · Te amo Manabí», con el wordmark de elize en gris (`portal/assets/elize-gris.svg`). Los demás wordmarks quedan en `portal/assets/` por si se necesitan. Esto reemplaza la sección «Identidad visual elize» del ERS.
+Diseño discreto y cálido a propósito, sin colores ni mensajes de marca de Elize ni de CacicusTech. Fondo beige (`#F5F0E6`), tarjetas crema con bordes suaves, texto en tinta cálida (`#2A2620`), verde salvia (`#2F6B4D`) para las acciones y lo verificado, ámbar para lo *por confirmar* y rojo solo para el 911. Los colores viven como variables CSS al inicio de `portal/index.html`; el panel y el formulario de registro usan los mismos valores.
+
+En el mapa cada centro es un pin de ubicación con la punta sobre sus coordenadas: verde con ✓ = verificado, ámbar con punto = por confirmar (se distinguen también sin color). La posición de la persona es un punto azul con halo. La firma va al final y discreta: «Una iniciativa de Elize y CacicusTech · Te amo Manabí», con el wordmark de elize en gris (`portal/assets/elize-gris.svg`). Los demás wordmarks quedan en `portal/assets/` por si se necesitan.
 
 ## Datos territoriales
 

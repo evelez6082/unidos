@@ -5,30 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registrar un centro de acopio · Dónde donar en Manabí</title>
 <meta name="description" content="Registre su centro de acopio. El equipo lo verifica por teléfono antes de publicarlo en Dónde donar en Manabí.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ECE4D3">
 <link rel="icon" href="../assets/isotipo.svg" type="image/svg+xml">
 <style>
 @font-face{font-family:Roboto;font-weight:300;font-display:swap;src:url(../fonts/roboto-300.woff2) format("woff2")}
 @font-face{font-family:Roboto;font-weight:700;font-display:swap;src:url(../fonts/roboto-700.woff2) format("woff2")}
-:root{--or:#1F6F43;--ol:#FFF3CD;--nk:#111;--line:#d9d9d9}
+:root{--bg:#F5F0E6;--bg2:#ECE4D3;--surface:#FFFDF8;--ink:#2A2620;--ink2:#5B5347;--line:#E0D6C2;--bd:#8C806B;--or:#2F6B4D;--g2:#24563D;--r:12px;--sh:0 1px 2px rgba(70,52,20,.08),0 4px 14px rgba(70,52,20,.06)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#fff;color:var(--nk);font:300 17px/1.6 Roboto,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 17px/1.6 Roboto,system-ui,sans-serif}
 .w{max-width:40rem;margin:0 auto;padding:0 1rem}
 h1,h2{font-weight:700;line-height:1.25;margin:0}
 a{color:inherit}
 :focus-visible{outline:3px solid #000;outline-offset:2px}
-header{border-bottom:2px solid #111;padding:.6rem 0 .7rem}
+header{background:var(--bg2);border-bottom:1px solid var(--line);padding:.8rem 0 1rem}b,strong{font-weight:700}
 header a{font-size:.95rem}
-header h1{font-size:1.4rem;margin-top:.3rem}
-header p{margin:.2rem 0 0;font-size:.95rem}
+header h1{font-size:1.5rem;margin-top:.4rem}
+header p{margin:.25rem 0 0;font-size:.95rem;color:var(--ink2)}
 form{padding:.6rem 0 2rem}
-fieldset{border:0;border-top:1px solid var(--line);margin:1rem 0 0;padding:.6rem 0 0}
-legend{font-weight:700;font-size:1.1rem;padding:0}
-label{display:block;font-weight:700;font-size:.92rem;margin:.7rem 0 .2rem}
-label small,.hint{font-weight:300;font-size:.85rem;color:#444}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+fieldset{border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--sh);margin:1rem 0 0;padding:.5rem 1rem 1rem}
+legend{font-weight:700;font-size:1.1rem;padding:0 .4rem;color:var(--g2)}
+label{display:block;font-weight:700;font-size:.92rem;margin:.7rem 0 .2rem;color:var(--ink)}
+label small,.hint{font-weight:300;font-size:.85rem;color:var(--ink2)}
 .hint{margin:.15rem 0 0}
-input[type=text],input[type=tel],select,textarea{width:100%;min-height:46px;padding:.45rem .6rem;font:300 1rem Roboto,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:8px}
+input[type=text],input[type=tel],select,textarea{width:100%;min-height:46px;padding:.45rem .6rem;font:300 1rem Roboto,sans-serif;background:var(--surface);color:var(--ink);border:1.5px solid var(--bd);border-radius:var(--r)}
 textarea{min-height:5rem}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 @media (max-width:30rem){.row{grid-template-columns:1fr}}
@@ -37,18 +38,18 @@ textarea{min-height:5rem}
 .chk label,.ok-line{display:flex;align-items:center;gap:.5rem;font-weight:300;font-size:.98rem;margin:0;min-height:40px;cursor:pointer}
 .chk input,.ok-line input{width:22px;height:22px;flex:none;accent-color:var(--or)}
 .ok-line{align-items:flex-start;margin-top:1rem}.ok-line input{margin-top:.3rem}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.4rem 1rem;border:2px solid #000;border-radius:8px;background:#fff;color:#000;font:700 1rem Roboto,sans-serif;cursor:pointer;text-decoration:none}
-.btn.p{background:var(--or);border-color:var(--or);color:#fff;width:100%;min-height:56px;font-size:1.1rem;margin-top:1.2rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:.4rem 1rem;border:1.5px solid var(--bd);border-radius:var(--r);background:var(--surface);color:var(--ink);font:700 1rem Roboto,sans-serif;cursor:pointer;text-decoration:none}
+.btn.p{background:var(--or);border-color:var(--or);color:#fff;width:100%;min-height:56px;font-size:1.1rem;margin-top:1.2rem;box-shadow:0 2px 0 #1d4a33}.btn.p:hover{background:var(--g2)}
 .btn:disabled{opacity:.6;cursor:wait}
 #geo{margin-top:.4rem}
 #geoinfo{font-size:.9rem;margin:.3rem 0 0}
-.err{background:#FEF3F2;border:2px solid #B42318;border-radius:8px;padding:.6rem .8rem;margin:1rem 0 0}
-.done{background:#ECFDF3;border:2px solid var(--or);border-radius:10px;padding:1rem;margin:1.2rem 0}
+.err{background:#FEF3F2;border:1.5px solid #B42318;border-radius:var(--r);padding:.6rem .8rem;margin:1rem 0 0}
+.done{background:#E2EDDF;border:1.5px solid #A9C7A5;border-radius:14px;padding:1rem;margin:1.2rem 0}
 .done h2{font-size:1.25rem}
-#flist .frow{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}#flist input{flex:1;min-height:46px;padding:.4rem .6rem;font:300 1rem Roboto,sans-serif;border:2px solid #000;border-radius:8px;background:#fff}
+#flist .frow{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}#flist input{flex:1;min-height:46px;padding:.4rem .6rem;font:300 1rem Roboto,sans-serif;border:1.5px solid var(--bd);border-radius:var(--r);background:var(--surface)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 [aria-invalid=true]{border-color:#B42318!important;background:#FEF3F2!important}
-footer{border-top:1px solid var(--line);padding:1.2rem 0 2rem;font-size:.85rem;color:#444}
+footer{background:var(--bg2);border-top:1px solid var(--line);padding:1.2rem 0 2rem;font-size:.85rem;color:var(--ink2)}
 </style>
 </head>
 <body>
