@@ -162,6 +162,12 @@ function cuando(p) {
   if (hoy) return '<div class="fx hoy"><b>Hoy recibe donaciones.</b>' + (otras.length ? " También el " + yLista(otras.map(fDia)) + "." : " Solo por hoy.") + "</div>";
   return '<div class="fx"><b>Solo recibe el ' + yLista(fut.map(fDia)) + ".</b></div>";
 }
+function tags(t, l, cls, urg) {
+  if (!l || !l.length) return "";
+  return '<div class="its' + cls + '"><span class="itt">' + t + '</span><ul>' + l.map(function (x) {
+    return '<li' + (urg && urg.indexOf(x) >= 0 ? ' class="u" title="Lo necesita con urgencia"' : "") + ">" + esc(x) + "</li>";
+  }).join("") + "</ul></div>";
+}
 function card(p) {
   var e = p._e, c = canton(p.canton), phones = p.telefonos || [], d = p._d, ds = "";
   if (d) ds = d.same ? "En su cantón" : d.exact ? fmtKm(d.km) + " km" : "≈ " + fmtKm(d.km) + " km";
@@ -175,15 +181,14 @@ function card(p) {
   return '<article class="card"><div class="top2"><span class="tag ' + e + '">' + (e === "v" ? "Verificado" : "Por confirmar") + "</span>" + (ds ? '<span class="dist">' + esc(ds) + "</span>" : "") + "</div>" +
     "<h3>" + esc(p.nombre) + "</h3>" +
     (p.organizacion ? '<p class="org">' + esc(p.organizacion) + "</p>" : "") +
-    (p.direccion ? '<p class="dir">' + esc(p.direccion) + "</p>" : "") +
+    (p.direccion ? '<p class="dir"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span class="vh">Dirección: </span>' + esc(p.direccion) + "</p>" : "") +
     '<p class="meta">' + esc([p.tipo, (c ? c.n : "") + (pr ? ", " + pr.n : "") + (p.sector ? " · " + p.sector : "")].filter(Boolean).join(" · ")) + "</p>" +
     (p.urgente && p.urgente.length ? '<div class="urg"><b>Necesita hoy:</b> ' + p.urgente.map(esc).join(", ") + "</div>" : "") +
     cuando(p) +
     (e === "c" ? '<p class="l1"><b>' + (phones.length ? "Llame antes de ir." : "Confirme antes de ir: no tiene teléfono registrado.") + "</b></p>" : "") +
     ((p.referencia || p.horario) ? '<div class="kvs">' + ln("Horario", p.horario) + ln("Referencia", p.referencia) + "</div>" : "") +
     '<div class="acts">' + how + tel + wa + more + "</div>" +
-    (p.recibe && p.recibe.length ? '<p class="need2"><b>Recibe:</b> ' + p.recibe.map(esc).join(", ") + "</p>" : "") +
-    (p.saturado && p.saturado.length ? '<p class="need2"><b>Ya tiene suficiente:</b> ' + p.saturado.map(esc).join(", ") + "</p>" : "") +
+    tags("Recibe", p.recibe, "", p.urgente) + tags("Ya tiene suficiente", p.saturado, " no") +
     '<p class="src">Fuente: ' + esc(p.fuente || "") + (p.verificado_en && p.estado === "verificado" ? " · Confirmado " + esc(fechaHora(p.verificado_en)) : "") + "</p></article>";
 }
 
