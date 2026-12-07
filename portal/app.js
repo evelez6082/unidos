@@ -167,18 +167,20 @@ function card(p) {
   if (d) ds = d.same ? "En su cantón" : d.exact ? fmtKm(d.km) + " km" : "≈ " + fmtKm(d.km) + " km";
   var q = p.lat != null && p.lng != null ? p.lat + "," + p.lng : [p.direccion, c && c.n, "Ecuador"].join(", ");
   var pr = p.parroquia && S.T.parroquias.filter(function (r) { return r.c === p.parroquia; })[0];
-  function ln(k, v) { return v ? '<p class="l1"><b>' + k + ":</b> " + esc(v) + "</p>" : ""; }
+  function ln(k, v) { return v ? '<div class="kv"><span>' + k + "</span>" + esc(v) + "</div>" : ""; }
   var tel = phones[0] ? '<a class="btn k" href="tel:' + esc(phones[0].replace(/[^\d+]/g, "")) + '">Llamar</a>' : "";
   var how = '<a class="btn p" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(q) + '" rel="noopener">Cómo llegar</a>';
   var wa = phones[0] ? '<a class="btn sm" href="https://wa.me/' + waNum(phones[0]) + '" rel="noopener">WhatsApp</a>' : "";
   var more = phones.slice(1).map(function (t) { return '<a class="btn sm" href="tel:' + esc(t.replace(/[^\d+]/g, "")) + '">Llamar ' + esc(t) + "</a>"; }).join("");
   return '<article class="card"><div class="top2"><span class="tag ' + e + '">' + (e === "v" ? "Verificado" : "Por confirmar") + "</span>" + (ds ? '<span class="dist">' + esc(ds) + "</span>" : "") + "</div>" +
     "<h3>" + esc(p.nombre) + "</h3>" +
-    '<p class="meta">' + esc([p.tipo, p.organizacion].filter(Boolean).join(" · ")) + " · " + esc((c ? c.n : "") + (pr ? ", " + pr.n : "") + (p.sector ? " · " + p.sector : "")) + "</p>" +
+    (p.organizacion ? '<p class="org">' + esc(p.organizacion) + "</p>" : "") +
+    (p.direccion ? '<p class="dir">' + esc(p.direccion) + "</p>" : "") +
+    '<p class="meta">' + esc([p.tipo, (c ? c.n : "") + (pr ? ", " + pr.n : "") + (p.sector ? " · " + p.sector : "")].filter(Boolean).join(" · ")) + "</p>" +
     (p.urgente && p.urgente.length ? '<div class="urg"><b>Necesita hoy:</b> ' + p.urgente.map(esc).join(", ") + "</div>" : "") +
     cuando(p) +
     (e === "c" ? '<p class="l1"><b>' + (phones.length ? "Llame antes de ir." : "Confirme antes de ir: no tiene teléfono registrado.") + "</b></p>" : "") +
-    ln("Dirección", p.direccion) + ln("Referencia", p.referencia) + ln("Horario", p.horario) +
+    ((p.referencia || p.horario) ? '<div class="kvs">' + ln("Horario", p.horario) + ln("Referencia", p.referencia) + "</div>" : "") +
     '<div class="acts">' + how + tel + wa + more + "</div>" +
     (p.recibe && p.recibe.length ? '<p class="need2"><b>Recibe:</b> ' + p.recibe.map(esc).join(", ") + "</p>" : "") +
     (p.saturado && p.saturado.length ? '<p class="need2"><b>Ya tiene suficiente:</b> ' + p.saturado.map(esc).join(", ") + "</p>" : "") +
