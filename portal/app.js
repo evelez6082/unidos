@@ -231,9 +231,13 @@ function drawMap(quiet) {
     get("data/geo-cantones.json").then(function (g) { M.geo = g; drawMap(); }).catch(function () { M.tried = false; M.geo = null; M.fail = true; drawMap(); });
     $("mnote").textContent = "Cargando mapa…";
   }
+  if (!M.cab && !M.ctried) {  // nombres de las cabeceras cantonales, para orientarse
+    M.ctried = true;
+    get("data/cabeceras.json").then(function (c) { M.cab = c; if (S.view === "mapa") place(); }).catch(function () { M.ctried = false; });
+  }
   basePaths();
   var pts = mapPts(), n = S.cur.length - pts.length;
-  el.innerHTML = '<g id="mb">' + M.base + '</g><g id="mk">' + pts.map(function (p) {
+  el.innerHTML = '<g id="mb">' + M.base + '</g><g id="lb" aria-hidden="true"></g><g id="mk">' + pts.map(function (p) {
     var e = p._e === "v" ? "v" : "c", nm = p.nombre + ". " + (e === "v" ? "Verificado" : "Por confirmar");
     return '<g class="mk ' + e + (p.id === M.sel ? " sel" : "") + '" data-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="' + esc(nm) + '"><circle class="hit" fill="transparent"/><path class="pin"/><circle class="pi"/>' + (e === "v" ? '<path class="pg"/>' : '<circle class="pd"/>') + "</g>";
   }).join("") + '</g><g id="mu"></g>';
@@ -258,8 +262,27 @@ function place() {
     if (pg) pg.setAttribute("d", "M" + f(x - 2.6 * k) + " " + f(cy + .2 * k) + "L" + f(x - .6 * k) + " " + f(cy + 2.3 * k) + "L" + f(x + 2.8 * k) + " " + f(cy - 1.9 * k));
     if (pd) { pd.setAttribute("cx", f(x)); pd.setAttribute("cy", f(cy)); pd.setAttribute("r", f(2 * k)); }
   });
+  labels(el, v, u);
   var mu = $("mu"); if (S.me && mu) { var x = S.me.lng, y = -S.me.lat;
     mu.innerHTML = '<circle class="halo" cx="' + x + '" cy="' + y + '" r="' + 17 * u + '"/><circle class="you" cx="' + x + '" cy="' + y + '" r="' + 7 * u + '"/>'; }
+}
+/* Rótulos de ciudades: tamaño fijo en pantalla; primero las capitales de provincia, y se omite el que se encima con otro */
+function labels(el, v, u) {
+  var lb = $("lb"); if (!lb || !M.cab) return;
+  var W = el.clientWidth || 360, H = el.clientHeight || 400, box = [], h = "", con = {};
+  S.pts.forEach(function (p) { con[p.canton] = 1; });
+  // prioridad: San Vicente (foco del portal), capitales de provincia, cantones con centros de acopio, el resto
+  var pr = function (c) { return c.c === "1322" ? 4 : c.p ? 3 : con[c.c] ? 2 : 1; };
+  M.cab.slice().sort(function (a, b) { return pr(b) - pr(a); }).forEach(function (c) {
+    var px = (c.lng - v[0]) / u, py = (-c.lat - v[1]) / u; if (px < 0 || py < 0 || px > W || py > H) return;
+    var tw = c.n.length * (c.p ? 7.2 : 6.4), izq = px + 10 + tw > W;  // cerca del borde derecho: el nombre va a la izquierda del punto
+    var b = izq ? [px - 10 - tw, py - 9, px + 4, py + 6] : [px - 4, py - 9, px + 10 + tw, py + 6];
+    if (box.some(function (o) { return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })) return;
+    box.push(b);
+    var f = function (n) { return +n.toFixed(6); };
+    h += '<circle class="cd" cx="' + f(c.lng) + '" cy="' + f(-c.lat) + '" r="' + f(2.6 * u) + '"/><text class="ct' + (c.p ? " cp" : "") + '"' + (izq ? ' text-anchor="end"' : "") + ' x="' + f(c.lng + (izq ? -6 : 6) * u) + '" y="' + f(-c.lat + 4 * u) + '" font-size="' + f((c.p ? 12.5 : 11.5) * u) + '" stroke-width="' + f(3 * u) + '">' + esc(c.n) + "</text>";
+  });
+  lb.innerHTML = h;
 }
 function zoom(f, px, py) {
   var el = $("map"), v = M.vb, rw = el.clientWidth || 360, rh = el.clientHeight || 400;
