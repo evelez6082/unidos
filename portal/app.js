@@ -61,29 +61,34 @@ function syncSelects() {
 function canton(c) { return S.T && S.T.cantones.filter(function (x) { return x.c === c; })[0]; }
 
 /* ubicación del dispositivo: solo tras tocar el botón; no sale del teléfono */
-function geolocate() {
-  var b = $("geo");
+function geolocate(fin) {
+  var b = $("geo"), bm = $("mme");
+  function ocupado(on) {
+    b.disabled = bm.disabled = on; b.firstElementChild.textContent = on ? "Buscando ubicación…" : "Ver los centros más cercanos";
+    bm.lastChild.textContent = on ? "Buscando…" : "Encontrarme";
+  }
   if (!navigator.geolocation) { note("Este teléfono no permite ubicación. Elija su cantón abajo."); return; }
-  b.disabled = true; b.firstElementChild.textContent = "Buscando ubicación…";
+  ocupado(true);
   navigator.geolocation.getCurrentPosition(function (pos) {
-    b.disabled = false; b.firstElementChild.textContent = "Ver los centros más cercanos";
+    ocupado(false);
     var lat = pos.coords.latitude, lng = pos.coords.longitude;
     S.me = { lat: lat, lng: lng };
     Promise.all([get("data/geo-cantones.json"), get("data/geo-parroquias.json").catch(function () { return null; })]).then(function (g) {
       var k = findIn(g[0], lat, lng), r = g[1] && findIn(g[1], lat, lng), c = k ? canton(k.c) : nearestCanton(lat, lng);
       if (c) S.sel = { p: c.p, k: c.c, r: r && r.k === c.c ? r.c : "" };
-      done(c ? "" : "Su ubicación está fuera de Ecuador o del mapa cargado. Se ordena por distancia.");
+      done(c ? "" : "Su ubicación está fuera de Ecuador o del mapa cargado. Se ordena por distancia.", fin);
     }).catch(function () {
       var c = nearestCanton(lat, lng);
       if (c) S.sel = { p: c.p, k: c.c, r: "" };
-      done("");
+      done("", fin);
     });
   }, function () {
-    b.disabled = false; b.firstElementChild.textContent = "Ver los centros más cercanos";
+    ocupado(false);
+    if (fin) { $("mnote").textContent = "No se pudo obtener su ubicación. Revise que el navegador tenga permiso de ubicación."; return; }
     note("No se pudo obtener su ubicación. Elija provincia y cantón abajo; el listado sigue completo.");
   }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
 }
-function done(msg) { ls("loc", { me: S.me, sel: S.sel }); syncSelects(); render(); if (msg) note(msg); else { var t = $("cnt"); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" }); } }
+function done(msg, fin) { ls("loc", { me: S.me, sel: S.sel }); syncSelects(); render(); if (fin) return fin(msg); if (msg) note(msg); else { var t = $("cnt"); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" }); } }
 function note(t) { var e = $("loc"); e.hidden = false; e.textContent = t; $("fil").open = true; $("manual").open = true; }
 function locLine() {
   var e = $("loc"), k = canton(S.sel.k), txt = "";
@@ -237,7 +242,7 @@ function drawMap(quiet) {
   }
   basePaths();
   var pts = mapPts(), n = S.cur.length - pts.length;
-  el.innerHTML = '<g id="mb">' + M.base + '</g><g id="lb" aria-hidden="true"></g><g id="mk">' + pts.map(function (p) {
+  el.innerHTML = '<g id="mb">' + M.base + '</g><g id="tz" aria-hidden="true"></g><g id="lb" aria-hidden="true"></g><g id="mk">' + pts.map(function (p) {
     var e = p._e === "v" ? "v" : "c", nm = p.nombre + ". " + (e === "v" ? "Verificado" : "Por confirmar");
     return '<g class="mk ' + e + (p.id === M.sel ? " sel" : "") + '" data-id="' + esc(p.id) + '" tabindex="0" role="button" aria-label="' + esc(nm) + '"><circle class="hit" fill="transparent"/><path class="pin"/><circle class="pi"/>' + (e === "v" ? '<path class="pg"/>' : '<circle class="pd"/>') + "</g>";
   }).join("") + '</g><g id="cl"></g><g id="mu"></g>';
@@ -263,9 +268,34 @@ function place() {
     if (pd) { pd.setAttribute("cx", f(x)); pd.setAttribute("cy", f(cy)); pd.setAttribute("r", f(2 * k)); }
   });
   grupos(el, v, u);
-  labels(el, v, u);
+  var calles = teselas(el, v, u);
+  if (calles) $("lb").innerHTML = ""; else labels(el, v, u);  // con calles, los nombres ya vienen en el fondo
   var mu = $("mu"); if (S.me && mu) { var x = S.me.lng, y = -S.me.lat;
     mu.innerHTML = '<circle class="halo" cx="' + x + '" cy="' + y + '" r="' + 17 * u + '"/><circle class="you" cx="' + x + '" cy="' + y + '" r="' + 7 * u + '"/>'; }
+}
+/* Calles: al acercarse (vista de menos de ~0,6°) se ponen debajo las teselas de OpenStreetMap. Cerca de la línea
+   equinoccial la proyección de las teselas coincide casi exacto con la del dibujo (lng, -lat), así que cada tesela
+   se coloca con sus bordes reales. Si no hay señal, queda el contorno de los cantones como antes. */
+function teselas(el, v, u) {
+  var tz = $("tz"), at = $("mattr"); if (!tz) return false;
+  if (v[2] > .6) { tz.innerHTML = ""; M.tz = {}; at.hidden = true; return false; }
+  at.hidden = false;
+  var z = Math.min(19, Math.max(0, Math.round(Math.log(360 / (256 * u)) / Math.LN2))), n = Math.pow(2, z);
+  var tx = function (lng) { return Math.floor((lng + 180) / 360 * n); };
+  var ty = function (lat) { var r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+  var lt = function (y) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI; };
+  var x0 = tx(v[0]), x1 = tx(v[0] + v[2]), y0 = ty(-v[1]), y1 = ty(-(v[1] + v[3])), want = {}, o = .5 * u, f = function (q) { return +q.toFixed(7); };
+  M.tz = M.tz || {};
+  for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) {
+    var k = z + "/" + x + "/" + y; want[k] = 1; if (M.tz[k] && M.tz[k].parentNode === tz) continue;
+    var im = document.createElementNS("http://www.w3.org/2000/svg", "image"), a = lt(y), b = lt(y + 1);
+    im.setAttribute("href", "https://tile.openstreetmap.org/" + k + ".png");
+    im.setAttribute("x", f(x / n * 360 - 180 - o)); im.setAttribute("y", f(-a - o));
+    im.setAttribute("width", f(360 / n + 2 * o)); im.setAttribute("height", f(a - b + 2 * o)); im.setAttribute("preserveAspectRatio", "none");
+    tz.appendChild(im); M.tz[k] = im;
+  }
+  Object.keys(M.tz).forEach(function (k) { if (!want[k]) { var e = M.tz[k]; if (e.parentNode) e.parentNode.removeChild(e); delete M.tz[k]; } });
+  return true;
 }
 /* Grupos: pines a menos de ~34 px en pantalla se juntan en un círculo con el número; al tocarlo se acerca */
 function grupos(el, v, u) {
@@ -287,6 +317,14 @@ function grupos(el, v, u) {
       '<text x="' + f(lng) + '" y="' + f(-lat + 4.6 * u) + '" font-size="' + f(13 * u) + '" text-anchor="middle">' + gr.length + "</text></g>";
   });
   cl.innerHTML = h;
+}
+function cerca(msg) {
+  if (!S.me) return;
+  var l = S.cur.filter(function (p) { return p.lat != null && p.lng != null; }).map(function (p) { p._e = estado(p); p._d = dist(p); return p; })
+    .sort(function (a, b) { return a._d.km - b._d.km; }).slice(0, 5);
+  M.sel = null; fit(l.slice(0, 3).concat([{ lat: S.me.lat, lng: S.me.lng }]), .05); place();
+  var el = $("map"); if (el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  $("mdet").innerHTML = (msg ? '<p class="meta">' + esc(msg) + "</p>" : "") + (l.length ? '<p class="mgr">Los ' + (l.length > 1 ? l.length + " más cercanos" : "más cercano") + " a usted</p>" + l.map(card).join("") : '<p class="mgr">No hay centros con ubicación en el mapa.</p>');
 }
 function abrirGrupo(ids) {
   // Al tocar un grupo: se muestran sus fichas debajo del mapa y el mapa se acerca con moderación (sin calles, un
@@ -370,6 +408,7 @@ function showSel(id) {
   });
   $("mz+").onclick = function () { zoom(.6); }; $("mz-").onclick = function () { zoom(1.6); };
   $("mfit").onclick = function () { fit(); place(); };
+  $("mme").onclick = function () { geolocate(cerca); };
   window.addEventListener("resize", function () { if (S.view === "mapa") place(); });
 })();
 
@@ -407,7 +446,7 @@ $("shr").onclick = function () {
   else location.href = "https://wa.me/?text=" + encodeURIComponent(t + " " + u);
 };
 
-$("geo").onclick = geolocate;
+$("geo").onclick = function () { geolocate(); };
 $("q").oninput = render; $("ov").onchange = render; $("rd").onchange = render;
 $("sp").onchange = function () { S.sel = { p: this.value, k: "", r: "" }; S.me = null; ls("loc", this.value ? { sel: S.sel } : null); syncSelects(); render(); };
 $("sc").onchange = function () { S.sel.k = this.value; S.sel.r = ""; S.me = null; ls("loc", { sel: S.sel }); syncSelects(); render(); };
