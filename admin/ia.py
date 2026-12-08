@@ -1,12 +1,15 @@
 """Extracción con IA de centros de acopio a partir de capturas (redes sociales o WhatsApp).
 
 La IA solo propone: cada centro extraído entra como reporte «nuevo» y una persona del equipo lo revisa
-antes de publicarlo. Usa la API de Claude (Anthropic); la clave y el modelo se configuran en el panel.
+antes de publicarlo. Usa la API de Claude (Anthropic) o la de DeepSeek por su puerta compatible con Anthropic (mismo
+SDK, otra base_url). El modelo elegido en el panel decide el proveedor, y cada proveedor tiene su propia clave.
 """
 import base64, json, os, re, unicodedata, urllib.request
 from datetime import datetime, timedelta, timezone
 
-MODELOS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")
+# deepseek-v4-pro no se ofrece: no lee imágenes (las cambia por «[Unsupported Image]»)
+MODELOS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "deepseek-flash")
+DEEPSEEK_URL = "https://api.deepseek.com/anthropic"
 MODELO_DEFECTO = "claude-opus-5-5"
 CON_RESPALDO = ("claude-opus-5-5", "claude-sonnet-5-5")  # admiten el respaldo del servidor si el modelo declina
 TIPOS = ("Acopio público", "Acopio privado", "Albergue", "Cocina comunitaria", "Punto móvil")
@@ -61,31 +64,60 @@ def hoy_texto():
     d = datetime.now(timezone(timedelta(hours=-5)))
     return "%s %s (hora de Ecuador)" % (DIAS[d.weekday()], d.strftime("%Y-%m-%d"))
 
+def modelo(cfg):
+    m = cfg.get("modelo") or MODELO_DEFECTO
+    return m if m in MODELOS else MODELO_DEFECTO
+
+def es_deepseek(cfg): return modelo(cfg).startswith("deepseek")
+
+def clave(cfg):
+    """Clave del proveedor del modelo elegido (la de Anthropic puede venir también del entorno)."""
+    if es_deepseek(cfg): return cfg.get("ds_key") or os.environ.get("DEEPSEEK_API_KEY") or ""
+    return cfg.get("api_key") or os.environ.get("ANTHROPIC_API_KEY") or ""
+
 def cliente(cfg):
     import anthropic
-    clave = cfg.get("api_key") or os.environ.get("ANTHROPIC_API_KEY")
-    if not clave: raise RuntimeError("Falta la clave de la API de IA (Configuración).")
-    return anthropic.Anthropic(api_key=clave, timeout=180, max_retries=2)
+    k = clave(cfg)
+    if not k: raise RuntimeError("Falta la clave de %s (Configuración)." % ("DeepSeek" if es_deepseek(cfg) else "Anthropic"))
+    if es_deepseek(cfg): return anthropic.Anthropic(api_key=k, base_url=DEEPSEEK_URL, timeout=180, max_retries=2)
+    return anthropic.Anthropic(api_key=k, timeout=180, max_retries=2)
 
 def probar(cfg):
-    """Comprueba la clave y el acceso al modelo sin gastar tokens."""
-    m = cliente(cfg).models.retrieve(cfg.get("modelo") or MODELO_DEFECTO)
-    return m.display_name
+    """Comprueba la clave y el acceso al modelo. Con Claude no gasta tokens; DeepSeek no tiene esa consulta y se le
+    manda un pedido mínimo (una fracción de centavo)."""
+    import anthropic
+    try:
+        if es_deepseek(cfg):
+            cliente(cfg).messages.create(model=modelo(cfg), max_tokens=5, messages=[{"role": "user", "content": "Responde: ok"}])
+            return "DeepSeek Flash (" + modelo(cfg) + ")"
+        return cliente(cfg).models.retrieve(modelo(cfg)).display_name
+    except anthropic.AuthenticationError: raise RuntimeError("La clave no es válida.")
+    except anthropic.PermissionDeniedError: raise RuntimeError("La clave no tiene permiso para usar este modelo.")
+    except anthropic.NotFoundError: raise RuntimeError("El modelo configurado no existe.")
+    except anthropic.APIStatusError as e:
+        if e.status_code == 402: raise RuntimeError("La cuenta no tiene saldo.")
+        raise RuntimeError("Error de la API (%s)." % e.status_code)
+    except anthropic.APIConnectionError: raise RuntimeError("No hubo conexión con la API.")
+
+# DeepSeek no admite salidas estructuradas (output_config.format); el esquema va como herramienta obligatoria
+HERRAMIENTA = {"name": "registrar_centros", "description": "Registra los centros de acopio extraídos de la imagen.", "input_schema": ESQUEMA}
 
 def extraer(cfg, imagen_b64, media_type, texto=""):
     """Devuelve (centros, observaciones). Lanza RuntimeError con un mensaje para el panel si algo falla."""
     import anthropic
-    modelo = cfg.get("modelo") or MODELO_DEFECTO
+    m, ds = modelo(cfg), es_deepseek(cfg)
     pedido = "Hoy es %s. Extrae los centros de acopio de esta imagen." % hoy_texto()
     if texto: pedido += "\nTexto que acompañaba la imagen: " + texto[:1500]
-    args = dict(model=modelo, max_tokens=16000, system=sistema(),
-                output_config={"effort": "medium", "format": {"type": "json_schema", "schema": ESQUEMA}},
-                messages=[{"role": "user", "content": [
+    args = dict(model=m, max_tokens=16000, system=sistema(), messages=[{"role": "user", "content": [
                     {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": imagen_b64}},
                     {"type": "text", "text": pedido}]}])
+    if ds:  # herramienta forzada: solo vale sin razonamiento
+        args.update(max_tokens=8000, thinking={"type": "disabled"}, tools=[HERRAMIENTA], tool_choice={"type": "tool", "name": HERRAMIENTA["name"]})
+    else:
+        args["output_config"] = {"effort": "medium", "format": {"type": "json_schema", "schema": ESQUEMA}}
     try:
         c = cliente(cfg)
-        if modelo in CON_RESPALDO:
+        if m in CON_RESPALDO:
             r = c.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **args)
         else:
             r = c.messages.create(**args)
@@ -94,12 +126,19 @@ def extraer(cfg, imagen_b64, media_type, texto=""):
     except anthropic.NotFoundError: raise RuntimeError("El modelo configurado no existe.")
     except anthropic.RateLimitError: raise RuntimeError("Límite de uso de la API alcanzado. Intente más tarde.")
     except anthropic.BadRequestError as e: raise RuntimeError("La API rechazó la imagen: %s" % getattr(e, "message", e))
-    except anthropic.APIStatusError as e: raise RuntimeError("Error de la API de IA (%s). Intente más tarde." % e.status_code)
+    except anthropic.APIStatusError as e:
+        if e.status_code == 402: raise RuntimeError("La cuenta de la API de IA no tiene saldo.")
+        raise RuntimeError("Error de la API de IA (%s). Intente más tarde." % e.status_code)
     except anthropic.APIConnectionError: raise RuntimeError("No hubo conexión con la API de IA.")
     if r.stop_reason == "refusal": raise RuntimeError("El modelo no procesó esta imagen.")
     if r.stop_reason == "max_tokens": raise RuntimeError("La respuesta quedó incompleta; pruebe con una imagen más simple.")
-    txt = next((b.text for b in r.content if b.type == "text"), "")
-    d = json.loads(txt)
+    if ds:
+        d = next((b.input for b in r.content if b.type == "tool_use"), None)
+        if not isinstance(d, dict): raise RuntimeError("El modelo no devolvió los datos en el formato esperado.")
+    else:
+        txt = next((b.text for b in r.content if b.type == "text"), "")
+        try: d = json.loads(txt)
+        except ValueError: raise RuntimeError("El modelo no devolvió los datos en el formato esperado.")
     return d.get("centros") or [], (d.get("observaciones") or "").strip()
 
 # ---------- de nombres a códigos DPA ----------

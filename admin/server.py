@@ -56,7 +56,7 @@ def cfg(nombre):
     if nombre == "meta":
         c.setdefault("verify_token", os.environ.get("WA_VERIFY_TOKEN", "")); c.setdefault("app_secret", os.environ.get("WA_APP_SECRET", ""))
     return c
-def ia_lista(): return bool(cfg("ia").get("api_key") or os.environ.get("ANTHROPIC_API_KEY"))
+def ia_lista(): return bool(ia.clave(cfg("ia")))
 def oculto(v): return ("••••" + v[-4:]) if v else ""
 
 # ---------- capturas: la IA extrae centros y los deja como reportes por revisar ----------
@@ -278,6 +278,7 @@ class H(BaseHTTPRequestHandler):
                 if m == "PUT": return self.config_guardar(us, self.json())
             if p == "/api/config/probar" and adm and m == "POST":
                 try: return self.out(200, {"ok": 1, "modelo": ia.probar(cfg("ia"))})
+                except RuntimeError as e: return self.out(200, {"ok": 0, "error": str(e)})
                 except Exception as e: return self.out(200, {"ok": 0, "error": "%s: %s" % (type(e).__name__, getattr(e, "message", e))})
             return self.out(404, {"error": "no existe"})
         except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
@@ -408,8 +409,8 @@ class H(BaseHTTPRequestHandler):
 
     def config_ver(self):
         a, w = cfg("ia"), cfg("meta"); base = os.environ.get("ACOPIO_URL", "https://acopio.cacicustech.com").rstrip("/")
-        return self.out(200, {"ia": {"modelo": a.get("modelo") or ia.MODELO_DEFECTO, "modelos": ia.MODELOS, "clave": oculto(a.get("api_key", "")),
-                                     "clave_entorno": bool(os.environ.get("ANTHROPIC_API_KEY")) and not a.get("api_key")},
+        return self.out(200, {"ia": {"modelo": ia.modelo(a), "modelos": ia.MODELOS, "clave": oculto(a.get("api_key", "")),
+                                     "clave_entorno": bool(os.environ.get("ANTHROPIC_API_KEY")) and not a.get("api_key"), "clave_ds": oculto(a.get("ds_key", ""))},
                               "meta": {"webhook": base + "/webhook", "verify_token": w.get("verify_token", ""), "app_secret": oculto(w.get("app_secret", "")),
                                        "access_token": oculto(w.get("access_token", "")), "phone_number_id": w.get("phone_number_id", ""), "version": w.get("version") or "v21.0"}})
     def config_guardar(self, us, d):
@@ -421,9 +422,11 @@ class H(BaseHTTPRequestHandler):
             if a.get("modelo"):
                 if a["modelo"] not in ia.MODELOS: raise ValueError("modelo")
                 s["modelo"] = a["modelo"]
-            if str(a.get("api_key") or "").strip(): s["api_key"] = str(a["api_key"]).strip()
+            for k in ("api_key", "ds_key"):
+                if str(a.get(k) or "").strip(): s[k] = str(a[k]).strip()[:500]
             if s: db().config.update_one({"_id": "ia"}, {"$set": s}, upsert=True); cambios += ["ia." + k for k in s]
-            if a.get("quitar_clave"): db().config.update_one({"_id": "ia"}, {"$unset": {"api_key": ""}}); cambios.append("ia.quitar_clave")
+            for k, q in (("api_key", "quitar_clave"), ("ds_key", "quitar_clave_ds")):
+                if a.get(q): db().config.update_one({"_id": "ia"}, {"$unset": {k: ""}}); cambios.append("ia." + q)
         w = d.get("meta") or {}
         if w:
             s = {}
