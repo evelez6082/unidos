@@ -45,7 +45,7 @@ $("go").onclick=function(){api("/login","POST",{correo:$("c").value,password:$("
 function terr(){return T?Promise.resolve():fetch("/data/territorio.json").then(function(r){return r.json()}).then(function(t){T=t})}
 /* Mini mapa para ubicar el centro: Leaflet (local) + teselas de OpenStreetMap; solo se carga al abrir una ficha */
 var LF=null,GEO=null,PIN='<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C15 39 2 24 2 14a13 13 0 0 1 26 0c0 10-13 25-13 25z" fill="#2F6B4D" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>';
-function leaflet(){if(LF)return LF;LF=new Promise(function(ok,ko){var c=document.createElement("link");c.rel="stylesheet";c.href="vendor/leaflet.css";document.head.appendChild(c);var s=document.createElement("script");s.src="vendor/leaflet.js";s.onload=ok;s.onerror=function(){LF=null;ko()};document.head.appendChild(s)});return LF}
+function cargaLeaflet(){if(LF)return LF;LF=new Promise(function(ok,ko){var c=document.createElement("link");c.rel="stylesheet";c.href="vendor/leaflet.css";document.head.appendChild(c);var s=document.createElement("script");s.src="vendor/leaflet.js";s.onload=ok;s.onerror=function(){LF=null;ko()};document.head.appendChild(s)});return LF}
 function inR(x,y,r){var n=false;for(var i=0,j=r.length-1;i<r.length;j=i++){var a=r[i],b=r[j];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])n=!n}return n}
 function coords(t){t=String(t||"");var m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)\s*(?:,|%2C)\s*(-?\d+\.\d+)/i)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/^\s*(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)\s*$/);if(!m)return null;var a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null}
 function picker(){
@@ -62,7 +62,7 @@ if(!mk){mk=L.marker(c,{draggable:true,autoPan:true,title:"Ubicación del centro"
 if(pan)map.setView(c,Math.max(map.getZoom(),17))}
 function set(ll,pan){$("lat").value=ll[0].toFixed(6);$("lng").value=ll[1].toFixed(6);place(pan);check()}
 function center(){var c=cur(),k=cn();if(c)map.setView(c,17);else if(k)map.setView([k.lat,k.lng],13);else map.setView([-0.9,-80.2],9)}
-leaflet().then(function(){
+cargaLeaflet().then(function(){
 map=L.map(box);
 osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
 img=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imágenes &copy; Esri"});
