@@ -427,6 +427,11 @@ class H(BaseHTTPRequestHandler):
                 if m not in ia.MODELOS: raise ValueError("modelo")
                 ds = m.startswith("deepseek"); campo, otro = ("ds_key", "api_key") if ds else ("api_key", "ds_key")
                 k = str(a.get("clave") or "").strip()[:500]
+                if k and ("://" in k or k.startswith("www.") or " " in k):
+                    return self.out(400, {"error": "Eso parece una dirección o un texto, no una clave. La clave de %s empieza con «%s» y se copia de %s." % (
+                        ("DeepSeek", "sk-", "platform.deepseek.com → API keys") if ds else ("Anthropic", "sk-ant-", "console.anthropic.com → API keys"))})
+                if k and not k.startswith("sk-"):
+                    return self.out(400, {"error": "La clave de %s empieza con «%s». Revise que copió la clave completa." % (("DeepSeek", "sk-") if ds else ("Anthropic", "sk-ant-"))})
                 if not k and not ia.clave({"modelo": m, campo: cfg("ia").get(campo)}):
                     return self.out(400, {"error": "Pegue la clave de %s para usar %s." % ("DeepSeek" if ds else "Anthropic", m)})
                 s = {"modelo": m}
