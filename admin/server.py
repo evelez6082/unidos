@@ -243,6 +243,7 @@ class H(BaseHTTPRequestHandler):
                 if m == "POST" and sub == "/despublicar":
                     if not adm: return self.out(403, {"error": "solo administrador"})
                     return self.cambiar_estado(us, pid, "cerrado", {})
+                if m == "DELETE" and not sub: return self.punto_eliminar(us, pid)
             if p == "/api/reportes" and m == "GET":
                 return self.out(200, [dict(r, id=r.pop("_id")) for r in db().reportes.find({"estado": "nuevo"}).sort("recibido_en", -1)])
             mm = re.fullmatch(r"/api/reportes/([\w-]+)/(convertir|duplicado|descartar)", p)
@@ -517,6 +518,16 @@ class H(BaseHTTPRequestHandler):
         db().puntos.update_one({"_id": pid}, {"$set": {"estado": nuevo, "datos": o, "actualizado_en": now()}, "$unset": {"propuesta": ""}})
         audit(us["correo"], "estado:" + nuevo, pid, antes, {"estado": nuevo, "medio": o.get("verificado_medio"), "con": o.get("verificado_con")})
         regenerar(); return self.out(200, {"id": pid, "estado": nuevo})
+
+    def punto_eliminar(self, us, pid):
+        """Solo borradores: nunca estuvieron en el portal. Lo publicado se despublica, no se borra.
+        La auditoría guarda la ficha completa, así que se puede reconstruir si fue un error."""
+        P = db().puntos; r = P.find_one({"_id": pid})
+        if not r: return self.out(404, {"error": "no existe"})
+        if r["estado"] != "borrador": return self.out(409, {"error": "Solo se pueden eliminar borradores. Una ficha publicada se despublica."})
+        P.delete_one({"_id": pid, "estado": "borrador"})
+        audit(us["correo"], "eliminacion", pid, {"estado": r["estado"], "datos": r.get("datos"), "propuesta": r.get("propuesta")}, None)
+        return self.out(200, {"ok": 1})
 
     def reporte_accion(self, us, rid, acc):
         R = db().reportes; r = R.find_one({"_id": rid})
