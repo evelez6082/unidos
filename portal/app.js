@@ -4,6 +4,8 @@ var $ = function (i) { return document.getElementById(i); };
 var REPORT = "593996491082";
 var S = { view: "lista", cur: [], pts: [], avisos: [], T: null, me: null, sel: { p: "", k: "", r: "" }, loaded: null };
 var LS = window.localStorage;
+/* Vista previa desde el panel: /?vista=<id> muestra solo esa ficha, tal como se verá (requiere sesión del panel) */
+var VISTA = (location.search.match(/[?&]vista=([\w-]+)/) || [])[1];
 function ls(k, v) { try { if (v === undefined) return JSON.parse(LS.getItem(k)); LS.setItem(k, JSON.stringify(v)); } catch (e) {} return null; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
@@ -347,7 +349,7 @@ function stale(ts) {
   var e = $("stale"); e.style.display = "block";
   e.textContent = "Sin conexión. Se muestra la copia del " + (ts ? fechaHora(ts) : "último acceso") + ". Puede estar desactualizada: llame antes de ir.";
 }
-var t = get("data/publicado.json?t=" + Math.floor(Date.now() / 6e4)).then(function (d) {
+var t = VISTA ? get("/api/puntos/" + VISTA).then(function (p) { S.pts = [p]; S.avisos = []; vista(p); }) : get("data/publicado.json?t=" + Math.floor(Date.now() / 6e4)).then(function (d) {
   S.pts = (d.puntos || []).filter(function (p) { return !pasado(p); }); S.avisos = d.avisos || []; ls("copia", d);
 }).catch(function () {
   var d = ls("copia"); if (!d) throw 0;
@@ -355,13 +357,21 @@ var t = get("data/publicado.json?t=" + Math.floor(Date.now() / 6e4)).then(functi
 });
 var g = get("data/territorio.json").then(function (T) { S.T = T; }).catch(function () { S.T = { provincias: [], cantones: [], parroquias: [] }; });
 Promise.all([t, g]).then(function () {
-  var saved = ls("loc");
+  var saved = VISTA ? null : ls("loc");
   if (saved && saved.sel) { S.sel = saved.sel; if (saved.me) S.me = saved.me; }
   syncSelects(); if (S.sel.k) $("fil").open = true; avisos(); chips(); needs(); render();
-}).catch(function () { $("list").innerHTML = '<div class="empty"><b>No se pudo cargar el listado.</b><br>Revise su conexión e intente de nuevo.</div>'; });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+}).catch(function () { $("list").innerHTML = VISTA ? '<div class="empty"><b>No se pudo cargar la vista previa.</b><br>Vuelva a ingresar al panel e intente de nuevo.</div>' : '<div class="empty"><b>No se pudo cargar el listado.</b><br>Revise su conexión e intente de nuevo.</div>'; });
+function vista(p) {
+  document.body.classList.add("vista");
+  var n = { borrador: "Borrador: todavía NO aparece en el portal. Así se verá cuando se publique.", por_confirmar: "Publicado como «Por confirmar». Así lo ve la gente en el portal.", verificado: "Publicado. Así lo ve la gente en el portal.", cerrado: "Cerrado: NO aparece en el portal." }[p.estado] || "";
+  if (pasado(p)) { n = "Sus fechas ya pasaron: NO aparece en el portal."; S.pts = [p]; }
+  var b = document.createElement("div"); b.id = "vbar"; b.innerHTML = "<b>Vista previa</b> · " + esc(n);
+  var m = document.querySelector("main"); m.insertBefore(b, m.firstChild);
+}
+if (VISTA) {} else if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 /* Contador anónimo: el teléfono recuerda si ya se contó hoy; al servidor solo llegan dos marcas sí/no */
 (function () {
+  if (VISTA) return;
   var hoy = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10), nuevo = !ls("visto"), dia = ls("vdia") !== hoy;
   ls("visto", 1); ls("vdia", hoy);
   try { fetch("/api/visita", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dia: dia, nuevo: nuevo }) }).catch(function () {}); } catch (e) {}
