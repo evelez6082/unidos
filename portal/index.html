@@ -106,10 +106,15 @@ body.vista .hero,body.vista main>:not(#vbar):not(#list),body.vista footer{displa
 .tabs button:hover{background:rgba(255,253,248,.55)}
 .tabs button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(70,52,20,.18)}
 #mapw{margin:.6rem 0}
-#map{width:100%;height:64vh;min-height:340px;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);background:#D8E3E3;touch-action:none;display:block;cursor:grab}
+#map{width:100%;height:58vh;min-height:320px;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);background:#D8E3E3;touch-action:pan-x pan-y;display:block;cursor:grab}
+.mbox{position:relative}.mhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;border-radius:14px;background:rgba(42,38,32,.55);color:#fff;font-weight:700;font-size:1.05rem;line-height:1.35;opacity:0;transition:opacity .25s;pointer-events:none}.mhint.on{opacity:1}
 #map .cn{fill:#FFFEFB;stroke:#BFB49C;stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 #map .cn.on{fill:#DCE8D6;stroke:#8FA98A}
 #map #lb{pointer-events:none}#map .cd{fill:#7A6E5C}#map .ct{fill:#5B5347;stroke:#FFFEFB;paint-order:stroke;stroke-linejoin:round;font-family:Roboto,sans-serif;font-weight:300}#map .ct.cp{fill:#2A2620;font-weight:700}
+#map .mk.hid{display:none}#map .cl{cursor:pointer}#map .cl:focus-visible{outline:none}#map .cl:focus-visible .cc{stroke:var(--ink);stroke-width:3}
+#map .ch{fill:rgba(47,107,77,.2)}#map .cl.c .ch{fill:rgba(217,150,43,.25)}#map .cc{fill:var(--g);stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1.5px rgba(40,30,10,.45))}#map .cl.c .cc{fill:var(--am)}#map .cl.m .cc{fill:var(--g);stroke:var(--am)}
+#map .cl text{fill:#fff;font-family:Roboto,sans-serif;font-weight:700;pointer-events:none}#map .cl.c text{fill:var(--amt)}
+.mgr{font-weight:700;margin:.6rem 0 .4rem}
 #map .mk{cursor:pointer}#map .mk:focus-visible{outline:none}
 #map .pin{stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;filter:drop-shadow(0 1px 1.5px rgba(40,30,10,.45))}
 #map .v .pin{fill:var(--g)}#map .c .pin{fill:var(--am)}
@@ -187,7 +192,7 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
  <div id="mapw" class="noprint" hidden>
   <div class="mc"><button type="button" class="btn" id="mz+" aria-label="Acercar">+</button><button type="button" class="btn" id="mz-" aria-label="Alejar">−</button><button type="button" class="btn" id="mfit">Ajustar</button>
    <span class="leg"><span><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 2 19.5 2 12a10 10 0 0 1 20 0c0 7.5-10 19-10 19z" fill="#2F6B4D" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="5.2" fill="#fff"/><path d="M9.4 12.2l2 2.1 3.4-4.2" fill="none" stroke="#2F6B4D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Verificado</span><span><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 2 19.5 2 12a10 10 0 0 1 20 0c0 7.5-10 19-10 19z" fill="#D9962B" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="5.2" fill="#fff"/><circle cx="12" cy="12" r="2" fill="#5A3B00"/></svg>Por confirmar</span><span><svg class="dot" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6.5" fill="rgba(47,93,138,.25)"/><circle cx="7" cy="7" r="4" fill="#2F5D8A" stroke="#fff" stroke-width="1.4"/></svg>Usted</span></span></div>
-  <svg id="map" role="img" aria-label="Mapa del Ecuador con los centros de acopio. La misma información está en la vista Lista."></svg>
+  <div class="mbox"><svg id="map" role="img" aria-label="Mapa del Ecuador con los centros de acopio. La misma información está en la vista Lista."></svg><div class="mhint" id="mhint" aria-hidden="true"></div></div>
   <p class="meta" id="mnote"></p>
   <div id="mdet"></div>
  </div>
