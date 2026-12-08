@@ -6,14 +6,18 @@ Uso:
   python3 admin/server.py                      # sirve la API y el panel en :8080
 
 Cada escritura aprobada regenera portal/data/publicado.json (RA-02).
-Variables: MONGO_URL, MONGO_DB, PORTAL_DIR, ACOPIO_PORT, ACOPIO_HTTPS=1 (cookie Secure), WA_VERIFY_TOKEN, WA_APP_SECRET.
+Variables: MONGO_URL, MONGO_DB, PORTAL_DIR, ACOPIO_PORT, ACOPIO_HTTPS=1 (cookie Secure), ACOPIO_URL (enlace público).
+La clave de la API de IA y los datos de Meta (WhatsApp) se guardan desde el panel (Configuración); las variables
+ANTHROPIC_API_KEY, WA_VERIFY_TOKEN y WA_APP_SECRET siguen valiendo como respaldo.
 """
 import base64, hashlib, hmac, json, math, os, re, secrets, struct, sys, time, uuid
-import urllib.parse, urllib.request
+import threading, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+import ia
 PORTAL = os.environ.get("PORTAL_DIR", os.path.join(ROOT, "..", "portal"))
 HTTPS = os.environ.get("ACOPIO_HTTPS") == "1"
 ESTADOS = ("borrador", "por_confirmar", "verificado", "cerrado")
@@ -42,6 +46,55 @@ def init():
     d.puntos.create_index([("estado", 1)]); d.puntos.create_index([("canton", 1)])
     d.auditoria.create_index([("punto_id", 1), ("ts", -1)])
     d.reportes.create_index("recibido_en")
+    d.capturas.create_index("ts")
+    for c in d.capturas.find({"estado": "procesando"}, {"_id": 1}): lanzar(c["_id"])  # retoma lo que quedó a medias al reiniciar
+
+# ---------- configuración (panel) ----------
+def cfg(nombre):
+    """Configuración guardada desde el panel; las variables de entorno sirven de respaldo."""
+    c = db().config.find_one({"_id": nombre}) or {}
+    if nombre == "meta":
+        c.setdefault("verify_token", os.environ.get("WA_VERIFY_TOKEN", "")); c.setdefault("app_secret", os.environ.get("WA_APP_SECRET", ""))
+    return c
+def ia_lista(): return bool(cfg("ia").get("api_key") or os.environ.get("ANTHROPIC_API_KEY"))
+def oculto(v): return ("••••" + v[-4:]) if v else ""
+
+# ---------- capturas: la IA extrae centros y los deja como reportes por revisar ----------
+def territorio():
+    T = json.load(open(os.path.join(PORTAL, "data", "territorio.json"), encoding="utf-8"))
+    try: cab = json.load(open(os.path.join(PORTAL, "data", "cabeceras.json"), encoding="utf-8"))
+    except Exception: cab = []
+    return T, cab
+def lanzar(cid): threading.Thread(target=procesar, args=(cid,), daemon=True).start()
+def procesar(cid):
+    C = db().capturas; c = C.find_one({"_id": cid})
+    if not c: return
+    try:
+        if c.get("canal") == "whatsapp" and not c.get("data"):  # la imagen se descarga de Meta aquí, fuera del webhook
+            data, mt = ia.wa_media(cfg("meta"), c["media_id"]); C.update_one({"_id": cid}, {"$set": {"data": data, "media_type": mt}}); c.update(data=data, media_type=mt)
+        centros, obs = ia.extraer(cfg("ia"), c["data"], c["media_type"], c.get("texto", ""))
+        T, cab = territorio(); n = 0
+        fuente = ("Reporte por WhatsApp, %s" if c.get("canal") == "whatsapp" else "Publicación en redes sociales, %s") % hoy_ec()
+        for x in centros:
+            o = ia.a_datos(x, T, cab, fuente)
+            if c.get("texto") and c.get("canal") != "whatsapp": o["notas"] = (o["notas"] + " Fuente indicada al subir: " + c["texto"]).strip()
+            o = dict(limpiar(o), fuente=fuente)
+            if o.get("tipo") not in TIPOS: o.pop("tipo", None)
+            if not o.get("nombre"): continue
+            txt = "%s%s · %s\nDirección: %s\nTeléfonos: %s\nCuándo: %s\nRecibe: %s%s%s" % (
+                o["nombre"], (" · " + o["tipo"]) if o.get("tipo") else "", lugar(o) or "lugar sin identificar", o.get("direccion") or "—",
+                ", ".join(o["telefonos"]) or "sin teléfono", ("solo " + ", ".join(o["fechas"])) if o["fechas"] else (o.get("horario") or "no indica"),
+                ", ".join(o["recibe"]) or "—", ("\nUrgente: " + ", ".join(o["urgente"])) if o.get("urgente") else "", ("\nNotas: " + o["notas"]) if o.get("notas") else "")
+            db().reportes.insert_one({"_id": str(uuid.uuid4()), "canal": "captura" if c.get("canal") != "whatsapp" else "whatsapp", "ia": 1,
+                                      "remitente": c.get("por", ""), "contenido": txt, "datos": o, "captura_id": cid, "estado": "nuevo", "recibido_en": now()})
+            n += 1
+        C.update_one({"_id": cid}, {"$set": {"estado": "listo", "n": n, "observaciones": obs, "fin": now()}})
+        if c.get("canal") == "whatsapp":
+            ia.wa_responder(cfg("meta"), c["por"], ("¡Gracias! Recibimos %d centro(s) de acopio de su imagen. El equipo los revisará antes de publicarlos." % n) if n
+                            else "Gracias por su mensaje. No encontramos un centro de acopio en la imagen; si es uno, envíe nombre, dirección y qué recibe.")
+    except Exception as e:
+        msg = str(e) if isinstance(e, RuntimeError) else "No se pudo procesar la imagen (%s)." % type(e).__name__
+        C.update_one({"_id": cid}, {"$set": {"estado": "error", "error": msg, "fin": now()}})
 
 # ---------- credenciales ----------
 def hpw(pw, salt): return hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), 200_000).hex()
@@ -211,6 +264,21 @@ class H(BaseHTTPRequestHandler):
             mm = re.fullmatch(r"/api/usuarios/([\w-]+)/rol", p)
             if mm and adm and m == "POST": return self.cambiar_rol(us, mm.group(1), self.json())
             if p == "/api/lote" and m == "POST": return self.lote(us)
+            if p == "/api/ia": return self.out(200, {"lista": ia_lista()})
+            if p == "/api/capturas" and m == "POST": return self.captura_subir(us)
+            if p == "/api/capturas" and m == "GET":
+                return self.out(200, [dict(c, id=c.pop("_id")) for c in db().capturas.find({}, {"data": 0, "media_id": 0}).sort("ts", -1).limit(40)])
+            mm = re.fullmatch(r"/api/capturas/([\w-]+)/imagen", p)
+            if mm and m == "GET":
+                c = db().capturas.find_one({"_id": mm.group(1)}, {"data": 1, "media_type": 1})
+                if not c or not c.get("data"): return self.out(404, {"error": "no existe"})
+                return self.out(200, base64.b64decode(c["data"]), c["media_type"], extra={"Content-Disposition": "inline"})
+            if p == "/api/config" and adm:
+                if m == "GET": return self.config_ver()
+                if m == "PUT": return self.config_guardar(us, self.json())
+            if p == "/api/config/probar" and adm and m == "POST":
+                try: return self.out(200, {"ok": 1, "modelo": ia.probar(cfg("ia"))})
+                except Exception as e: return self.out(200, {"ok": 0, "error": "%s: %s" % (type(e).__name__, getattr(e, "message", e))})
             return self.out(404, {"error": "no existe"})
         except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
             return self.out(400, {"error": "datos invalidos: %s" % e})
@@ -325,6 +393,48 @@ class H(BaseHTTPRequestHandler):
                                   "datos": o, "estado": "nuevo", "recibido_en": now()})
         return self.out(200, {"ok": 1})
 
+    def captura_subir(self, us):
+        if not ia_lista(): return self.out(409, {"error": "Falta configurar la IA (un administrador debe guardar la clave en Configuración)."})
+        d = self.json(); img = d.get("imagen") or {}; mt = img.get("media_type"); data = img.get("data") or ""
+        if mt not in ("image/jpeg", "image/png", "image/webp", "image/gif"): raise ValueError("formato de imagen")
+        if len(data) * 3 // 4 > ia.MAX_IMAGEN: raise ValueError("imagen muy grande")
+        base64.b64decode(data, validate=True)
+        if self.limite("c:" + us["_id"], 120): return self.out(429, {"error": "Demasiadas capturas en una hora. Espere un momento."})
+        cid = str(uuid.uuid4())
+        db().capturas.insert_one({"_id": cid, "canal": "panel", "por": us["nombre"], "media_type": mt, "data": data,
+                                  "texto": str(d.get("fuente") or "").strip()[:500], "estado": "procesando", "ts": now()})
+        audit(us["correo"], "captura_subida", None, None, {"captura": cid}); lanzar(cid)
+        return self.out(200, {"id": cid})
+
+    def config_ver(self):
+        a, w = cfg("ia"), cfg("meta"); base = os.environ.get("ACOPIO_URL", "https://acopio.cacicustech.com").rstrip("/")
+        return self.out(200, {"ia": {"modelo": a.get("modelo") or ia.MODELO_DEFECTO, "modelos": ia.MODELOS, "clave": oculto(a.get("api_key", "")),
+                                     "clave_entorno": bool(os.environ.get("ANTHROPIC_API_KEY")) and not a.get("api_key")},
+                              "meta": {"webhook": base + "/webhook", "verify_token": w.get("verify_token", ""), "app_secret": oculto(w.get("app_secret", "")),
+                                       "access_token": oculto(w.get("access_token", "")), "phone_number_id": w.get("phone_number_id", ""), "version": w.get("version") or "v21.0"}})
+    def config_guardar(self, us, d):
+        """Los secretos vacíos no se tocan (el panel nunca los recibe de vuelta); «quitar» los borra."""
+        cambios = []
+        a = d.get("ia") or {}
+        if a:
+            s = {}
+            if a.get("modelo"):
+                if a["modelo"] not in ia.MODELOS: raise ValueError("modelo")
+                s["modelo"] = a["modelo"]
+            if str(a.get("api_key") or "").strip(): s["api_key"] = str(a["api_key"]).strip()
+            if s: db().config.update_one({"_id": "ia"}, {"$set": s}, upsert=True); cambios += ["ia." + k for k in s]
+            if a.get("quitar_clave"): db().config.update_one({"_id": "ia"}, {"$unset": {"api_key": ""}}); cambios.append("ia.quitar_clave")
+        w = d.get("meta") or {}
+        if w:
+            s = {}
+            for k in ("verify_token", "phone_number_id", "version"):
+                if k in w: s[k] = str(w[k] or "").strip()[:200]
+            for k in ("app_secret", "access_token"):
+                if str(w.get(k) or "").strip(): s[k] = str(w[k]).strip()[:1000]
+            if s: db().config.update_one({"_id": "meta"}, {"$set": s}, upsert=True); cambios += ["meta." + k for k in s]
+        audit(us["correo"], "configuracion", None, None, {"campos": cambios})  # sin valores: nunca se registran secretos
+        return self.config_ver()
+
     def puntos_list(self):
         rows = []
         for r in db().puntos.find().sort("actualizado_en", -1):
@@ -430,13 +540,13 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self.out(200, [])
 
-    # WhatsApp Cloud API: solo crea reportes; nunca publica (RF-W-08)
+    # WhatsApp Cloud API: solo crea reportes; nunca publica (RF-W-08). Con IA configurada, las imágenes se procesan como capturas.
     def webhook(self, m, q):
-        tk = os.environ.get("WA_VERIFY_TOKEN")
+        w = cfg("meta"); tk = w.get("verify_token")
         if m == "GET":
             if tk and q.get("hub.verify_token", [""])[0] == tk: return self.out(200, q.get("hub.challenge", [""])[0], "text/plain")
             return self.out(403, "no", "text/plain")
-        raw = self.body(); sec = os.environ.get("WA_APP_SECRET", "")
+        raw = self.body(); sec = w.get("app_secret", "")
         if not sec or not hmac.compare_digest(self.headers.get("X-Hub-Signature-256", ""), "sha256=" + hmac.new(sec.encode(), raw, "sha256").hexdigest()): return self.out(403, "firma", "text/plain")
         for e in json.loads(raw).get("entry", []):
             for ch in e.get("changes", []):
@@ -446,7 +556,12 @@ class H(BaseHTTPRequestHandler):
                     db().limites.insert_one({"clave": rem, "ts": datetime.now(timezone.utc)})
                     texto = (msg.get("text") or {}).get("body") or (msg.get("image") or {}).get("caption") or ""
                     if msg.get("type") == "location": texto = "Ubicación: %s,%s" % (msg["location"].get("latitude"), msg["location"].get("longitude"))
-                    db().reportes.insert_one({"_id": str(uuid.uuid4()), "canal": "whatsapp", "remitente": rem, "contenido": texto, "imagen": (msg.get("image") or {}).get("id"), "estado": "nuevo", "recibido_en": now()})
+                    img = (msg.get("image") or {}).get("id")
+                    if img and ia_lista() and w.get("access_token"):
+                        cid = str(uuid.uuid4())
+                        db().capturas.insert_one({"_id": cid, "canal": "whatsapp", "por": rem, "media_id": img, "texto": texto[:1500], "estado": "procesando", "ts": now()})
+                        lanzar(cid); continue
+                    db().reportes.insert_one({"_id": str(uuid.uuid4()), "canal": "whatsapp", "remitente": rem, "contenido": texto, "imagen": img, "estado": "nuevo", "recibido_en": now()})
         return self.out(200, "ok", "text/plain")
 
 def main():

@@ -51,7 +51,7 @@ docker compose exec -T mongo mongorestore --archive --gzip --drop < backups/acop
 
 ## Vista de mapa
 
-Pestañas **Lista / Mapa**. El mapa se dibuja en SVG con los polígonos de cantón de geoecu: sin teselas ni servicios de terceros, y funciona sin señal una vez cargado. Respeta los mismos filtros que la lista. Círculo negro = verificado, cuadrado naranja = por confirmar, cruz = usted. Los puntos sin coordenadas se cuentan aparte y se ven en la lista. Admite arrastrar, pellizcar, rueda y botones de zoom.
+Pestañas **Lista / Mapa**. El mapa se dibuja en SVG con los polígonos de cantón de geoecu y funciona sin señal una vez cargado. Al acercarse (vista de menos de ~0,6°, por ejemplo al tocar un grupo) se ponen debajo las calles de OpenStreetMap, con su atribución; sin señal queda el contorno. El botón **Encontrarme** pide la ubicación (no sale del teléfono), acerca el mapa a usted y lista debajo los 5 centros más cercanos. Respeta los mismos filtros que la lista. Círculo negro = verificado, cuadrado naranja = por confirmar, cruz = usted. Los puntos sin coordenadas se cuentan aparte y se ven en la lista. Admite arrastrar, pellizcar, rueda y botones de zoom.
 
 ## Identidad
 
@@ -70,9 +70,15 @@ python3 tools/build_territorio.py geoecu_dpa_baja.gpkg portal/data
 
 El portal identifica provincia, cantón y parroquia a partir del GPS **en el teléfono**. Los polígonos se descargan solo al tocar «Ver los más cercanos», y la ubicación no se envía ni se guarda en el servidor.
 
+## Capturas con IA y WhatsApp
+
+- **Capturas** (panel, todos los usuarios): se suben o pegan capturas de publicaciones de redes (Facebook, Instagram, volantes). El navegador las reduce a 1568 px y la IA (API de Claude, Anthropic) extrae cada centro de acopio que aparezca. Cada centro entra en **Reportes** marcado «Extraído con IA», con la captura al lado y la lista de datos que faltan. Nada se publica solo: un operador lo completa o confirma por teléfono y un administrador lo aprueba como siempre. Límite: 120 capturas por hora por usuario.
+- **Configuración** (solo administradores): clave de la API de Anthropic (se crea en console.anthropic.com), modelo (`claude-opus-5-5` por defecto) y botón «Probar conexión». Cada imagen cuesta unos centavos de dólar con Opus; Sonnet y Haiku cuestan menos.
+- **WhatsApp (Meta Cloud API)**: en la misma pantalla se guardan el token de verificación, el App Secret, el token de acceso permanente (usuario del sistema), el Phone number ID y la versión de Graph. En Meta → WhatsApp → Configuración se pega el webhook `https://DOMINIO/webhook` con el mismo token de verificación y se suscribe el campo `messages`. Con la IA y el token de acceso configurados, cada foto recibida se procesa como una captura y el número responde cuántos centros recibió. Sin ellos, el mensaje queda en Reportes como texto.
+- Las claves se guardan en la colección `config` de MongoDB (no en el repositorio). El panel nunca las vuelve a mostrar, solo sus últimos 4 caracteres. La auditoría registra qué campo cambió, nunca su valor. `WA_VERIFY_TOKEN` y `WA_APP_SECRET` del `.env` siguen funcionando como respaldo.
+
 ## Pendiente (no incluido)
 
-- **WhatsApp**: el webhook guarda texto, ubicación y el id de la imagen como reporte. Falta la extracción automática con el sistema de captura de datos y la respuesta automática (RF-W-03 a RF-W-06, Fase 2).
-- **Mapa para arrastrar el pin** (RF-A-04): hoy se geocodifica con Nominatim o se escriben las coordenadas a mano.
+- **WhatsApp**: conversación guiada por texto (preguntar los datos que faltan) y verificación del número antes de activarlo en producción.
 - **Aviso de privacidad** revisado por asesoría legal (RS-05) y borrado de reportes a los 90 días (RS-03).
 - Pruebas en dispositivo real y de carga (criterios de aceptación).
