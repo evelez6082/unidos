@@ -410,7 +410,8 @@ class H(BaseHTTPRequestHandler):
     def config_ver(self):
         a, w = cfg("ia"), cfg("meta"); base = os.environ.get("ACOPIO_URL", "https://acopio.cacicustech.com").rstrip("/")
         return self.out(200, {"ia": {"modelo": ia.modelo(a), "modelos": ia.MODELOS, "clave": oculto(a.get("api_key", "")),
-                                     "clave_entorno": bool(os.environ.get("ANTHROPIC_API_KEY")) and not a.get("api_key"), "clave_ds": oculto(a.get("ds_key", ""))},
+                                     "clave_entorno": bool(os.environ.get("ANTHROPIC_API_KEY")) and not a.get("api_key"), "clave_ds": oculto(a.get("ds_key", "")),
+                                     "proveedor": "deepseek" if ia.es_deepseek(a) else "anthropic"},
                               "meta": {"webhook": base + "/webhook", "verify_token": w.get("verify_token", ""), "app_secret": oculto(w.get("app_secret", "")),
                                        "access_token": oculto(w.get("access_token", "")), "phone_number_id": w.get("phone_number_id", ""), "version": w.get("version") or "v21.0"}})
     def config_guardar(self, us, d):
@@ -418,15 +419,20 @@ class H(BaseHTTPRequestHandler):
         cambios = []
         a = d.get("ia") or {}
         if a:
-            s = {}
-            if a.get("modelo"):
-                if a["modelo"] not in ia.MODELOS: raise ValueError("modelo")
-                s["modelo"] = a["modelo"]
-            for k in ("api_key", "ds_key"):
-                if str(a.get(k) or "").strip(): s[k] = str(a[k]).strip()[:500]
-            if s: db().config.update_one({"_id": "ia"}, {"$set": s}, upsert=True); cambios += ["ia." + k for k in s]
-            for k, q in (("api_key", "quitar_clave"), ("ds_key", "quitar_clave_ds")):
-                if a.get(q): db().config.update_one({"_id": "ia"}, {"$unset": {k: ""}}); cambios.append("ia." + q)
+            # Un solo modelo y una sola clave: la clave va al proveedor del modelo elegido y se borra la del otro
+            if a.get("quitar_clave"):
+                db().config.update_one({"_id": "ia"}, {"$unset": {"api_key": "", "ds_key": ""}}); cambios.append("ia.quitar_clave")
+            else:
+                m = a.get("modelo") or ia.modelo(cfg("ia"))
+                if m not in ia.MODELOS: raise ValueError("modelo")
+                ds = m.startswith("deepseek"); campo, otro = ("ds_key", "api_key") if ds else ("api_key", "ds_key")
+                k = str(a.get("clave") or "").strip()[:500]
+                if not k and not ia.clave({"modelo": m, campo: cfg("ia").get(campo)}):
+                    return self.out(400, {"error": "Pegue la clave de %s para usar %s." % ("DeepSeek" if ds else "Anthropic", m)})
+                s = {"modelo": m}
+                if k: s[campo] = k
+                db().config.update_one({"_id": "ia"}, {"$set": s, "$unset": {otro: ""}}, upsert=True)
+                cambios += ["ia." + x for x in s] + ["ia.quitar_" + otro]
         w = d.get("meta") or {}
         if w:
             s = {}
