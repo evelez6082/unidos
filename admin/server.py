@@ -221,6 +221,7 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/login" and m == "POST": return self.login()
             # Públicas: contador anónimo de visitas y registro de centros (entra como reporte, nunca se publica solo)
             if p == "/api/visita" and m == "POST": return self.visita()
+            if p == "/api/clic" and m == "POST": return self.clic()
             if p == "/api/registro" and m == "POST": return self.registro()
             us = self.user()
             if not us: return self.out(401, {"error": "sesion"})
@@ -348,7 +349,20 @@ class H(BaseHTTPRequestHandler):
         v = {"personas": sum(x.get("personas_nuevas", 0) for x in vis), "visitas": sum(x.get("cargas", 0) for x in vis),
              "hoy": next((x.get("personas_dia", 0) for x in vis if x["_id"] == hoy), 0), "desde": vis[-1]["_id"] if vis else None,
              "dias": [{"fecha": x["_id"], "personas": x.get("personas_dia", 0)} for x in vis[:7]]}
-        return self.out(200, {"por_estado": por, "reportes_nuevos": d.reportes.count_documents({"estado": "nuevo"}), "propuestas": d.puntos.count_documents({"propuesta": {"$exists": True}}), "verificaciones_vencidas": venc, "visitas": v})
+        # Uso de los botones de las fichas: totales, hoy, últimos 7 días y los centros más consultados
+        A = ("llegar", "llamar", "wa"); tot = dict.fromkeys(A, 0); hoyc = dict.fromkeys(A, 0); dias = {}; porp = {}
+        for x in d.clics.find():
+            for a in A:
+                n = x.get(a, 0); tot[a] += n
+                if x["dia"] == hoy: hoyc[a] += n
+                dias.setdefault(x["dia"], dict.fromkeys(A, 0))[a] += n
+                porp.setdefault(x["punto"], dict.fromkeys(A, 0))[a] += n
+        top = sorted(porp.items(), key=lambda kv: -sum(kv[1].values()))[:10]
+        nom = {r["_id"]: r["datos"].get("nombre", "") for r in d.puntos.find({"_id": {"$in": [k for k, _ in top]}}, {"datos.nombre": 1})}
+        c = {"total": tot, "hoy": hoyc, "desde": min(dias) if dias else None,
+             "dias": [dict(dias[k], fecha=k) for k in sorted(dias, reverse=True)[:7]],
+             "top": [dict(v, id=k, nombre=nom.get(k) or "(eliminado)") for k, v in top]}
+        return self.out(200, {"por_estado": por, "reportes_nuevos": d.reportes.count_documents({"estado": "nuevo"}), "propuestas": d.puntos.count_documents({"propuesta": {"$exists": True}}), "verificaciones_vencidas": venc, "visitas": v, "clics": c})
 
     def ip(self): return self.headers.get("X-Forwarded-For", "").split(",")[0].strip() or self.client_address[0]
     def limite(self, clave, n):
@@ -366,6 +380,17 @@ class H(BaseHTTPRequestHandler):
         if d.get("dia"): inc["personas_dia"] = 1
         if d.get("nuevo"): inc["personas_nuevas"] = 1
         db().visitas.update_one({"_id": hoy_ec()}, {"$inc": inc}, upsert=True)
+        return self.out(200, {"ok": 1})
+
+    def clic(self):
+        """Toques en «Cómo llegar», «Llamar» y «WhatsApp» del portal. Anónimo como las visitas: solo totales por día y
+        por centro; sin IP ni identificadores (la IP solo se usa para el límite por hora y no se guarda)."""
+        d = self.json(); acc, pid = str(d.get("acc") or ""), str(d.get("id") or "")[:64]
+        if acc not in ("llegar", "llamar", "wa") or not re.fullmatch(r"[\w-]+", pid): return self.out(200, {"ok": 1})
+        if self.limite("c:" + self.ip(), 300): return self.out(200, {"ok": 1})
+        if not db().puntos.find_one({"_id": pid, "estado": {"$in": ["verificado", "por_confirmar"]}}, {"_id": 1}): return self.out(200, {"ok": 1})
+        dia = hoy_ec()
+        db().clics.update_one({"_id": dia + "|" + pid}, {"$set": {"dia": dia, "punto": pid}, "$inc": {acc: 1}}, upsert=True)
         return self.out(200, {"ok": 1})
 
     def registro(self):

@@ -181,10 +181,11 @@ function card(p) {
   var q = p.lat != null && p.lng != null ? p.lat + "," + p.lng : [p.direccion, c && c.n, "Ecuador"].join(", ");
   var pr = p.parroquia && S.T.parroquias.filter(function (r) { return r.c === p.parroquia; })[0];
   function ln(k, v) { return v ? '<div class="kv"><span>' + k + "</span>" + esc(v) + "</div>" : ""; }
-  var tel = phones[0] ? '<a class="btn k" href="tel:' + esc(phones[0].replace(/[^\d+]/g, "")) + '">Llamar</a>' : "";
-  var how = '<a class="btn p" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(q) + '" rel="noopener">Cómo llegar</a>';
-  var wa = phones[0] ? '<a class="btn sm" href="https://wa.me/' + waNum(phones[0]) + '" rel="noopener">WhatsApp</a>' : "";
-  var more = phones.slice(1).map(function (t) { return '<a class="btn sm" href="tel:' + esc(t.replace(/[^\d+]/g, "")) + '">Llamar ' + esc(t) + "</a>"; }).join("");
+  var ac = function (a) { return ' data-acc="' + a + '" data-pid="' + esc(p.id) + '"'; };  // para contar toques (anónimo)
+  var tel = phones[0] ? '<a class="btn k" href="tel:' + esc(phones[0].replace(/[^\d+]/g, "")) + '"' + ac("llamar") + '>Llamar</a>' : "";
+  var how = '<a class="btn p" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(q) + '" rel="noopener"' + ac("llegar") + '>Cómo llegar</a>';
+  var wa = phones[0] ? '<a class="btn sm" href="https://wa.me/' + waNum(phones[0]) + '" rel="noopener"' + ac("wa") + '>WhatsApp</a>' : "";
+  var more = phones.slice(1).map(function (t) { return '<a class="btn sm" href="tel:' + esc(t.replace(/[^\d+]/g, "")) + '"' + ac("llamar") + '>Llamar ' + esc(t) + "</a>"; }).join("");
   return '<article class="card"><div class="top2"><span class="tag ' + e + '">' + (e === "v" ? "Verificado" : "Por confirmar") + "</span>" + (ds ? '<span class="dist">' + esc(ds) + "</span>" : "") + "</div>" +
     "<h3>" + esc(p.nombre) + "</h3>" +
     (p.organizacion ? '<p class="org">' + esc(p.organizacion) + "</p>" : "") +
@@ -482,6 +483,11 @@ if (VISTA) {} else if ("serviceWorker" in navigator) navigator.serviceWorker.reg
   var hoy = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10), nuevo = !ls("visto"), dia = ls("vdia") !== hoy;
   ls("visto", 1); ls("vdia", hoy);
   try { fetch("/api/visita", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dia: dia, nuevo: nuevo }) }).catch(function () {}); } catch (e) {}
+  // Toques en Cómo llegar / Llamar / WhatsApp: solo qué botón y de qué centro; keepalive para que llegue aunque se abra otra app
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-acc]"); if (!a) return;
+    try { fetch("/api/clic", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acc: a.getAttribute("data-acc"), id: a.getAttribute("data-pid") }) }).catch(function () {}); } catch (x) {}
+  });
 })();
 })();
 
