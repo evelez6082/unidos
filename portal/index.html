@@ -130,6 +130,8 @@ body.vista .hero,body.vista main>:not(#vbar):not(#list),body.vista footer{displa
 .leg span{display:inline-flex;align-items:center;gap:.3rem}.leg svg{width:18px;height:24px;flex:none}.leg .dot{width:14px;height:14px}
 .empty{border:2px dashed var(--bd);border-radius:14px;padding:1rem;margin:1rem 0;background:var(--surface)}
 section.i{padding:1.4rem 0;border-top:1px solid var(--line)}
+#gracias summary{cursor:pointer;list-style:none}#gracias summary::-webkit-details-marker{display:none}#gracias summary h2{display:inline;margin:0}
+#gl{list-style:none;padding:0;margin:.6rem 0 0;display:grid;gap:.5rem}#gl li{background:var(--surface);border:1px solid var(--line);border-left:4px solid #2F5D8A;border-radius:10px;padding:.55rem .8rem}#gl b{display:block}#gl .go{display:block;color:var(--g);font-weight:700;font-size:.92rem}#gl .gm{display:block;font-size:.88rem;color:var(--ink2)}
 #reportar{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:1.1rem 1rem;margin:1.2rem 0}
 #reportar .btn{display:flex;width:100%;margin-top:.5rem}
 section.i h2{font-size:1.3rem;margin-bottom:.4rem}
@@ -201,6 +203,11 @@ footer .lock{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;font-weig
  <div id="list"></div>
  <noscript><!--NS--><!--/NS--></noscript>
 
+ <section class="i" id="gracias" hidden>
+  <details><summary><h2>Gracias a <span id="gn"></span> centros que ya cumplieron su labor</h2></summary>
+  <p>Estos centros de acopio ya terminaron de recibir donaciones. No lleve donaciones a ellos; los dejamos aquí en honor y agradecimiento por el esfuerzo que brindaron a Manabí.</p>
+  <ul id="gl"></ul></details>
+ </section>
  <section class="i" id="donar">
   <h2>Qué donar</h2>
   <p><b>Sirve:</b> agua embotellada, alimentos no perecibles, cloro, palas, botas de caucho, guantes, colchones, cobijas, pañales, kits de higiene, medicinas básicas.</p>

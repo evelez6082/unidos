@@ -20,7 +20,7 @@ sys.path.insert(0, ROOT)
 import ia
 PORTAL = os.environ.get("PORTAL_DIR", os.path.join(ROOT, "..", "portal"))
 HTTPS = os.environ.get("ACOPIO_HTTPS") == "1"
-ESTADOS = ("borrador", "por_confirmar", "verificado", "cerrado")
+ESTADOS = ("borrador", "por_confirmar", "verificado", "cerrado", "finalizado")  # finalizado: terminó su labor; sale del listado y queda en «Gracias»
 MEDIOS = ("llamada", "visita", "documento oficial")
 OBLIG = ("nombre", "tipo", "provincia", "canton", "direccion", "recibe", "fuente")  # teléfono opcional: sin él no se muestra «Llamar»
 TIPOS = ("Acopio público", "Acopio privado", "Albergue", "Cocina comunitaria", "Punto móvil")
@@ -113,7 +113,11 @@ def crear_usuario(correo, nombre, rol):
     return pw, sec
 
 # ---------- publicación (RA-02) ----------
-PRIVADOS = ("verificado_por", "verificado_con", "reporte_id", "imagen", "notas")
+PRIVADOS = ("verificado_por", "verificado_con", "reporte_id", "imagen", "notas", "finalizado_por")
+def dia_ec(iso):
+    """Fecha (AAAA-MM-DD) en hora de Ecuador de un instante ISO en UTC."""
+    try: return (datetime.strptime(iso[:19], "%Y-%m-%dT%H:%M:%S") - timedelta(hours=5)).strftime("%Y-%m-%d")
+    except (TypeError, ValueError): return ""
 def regenerar():
     d = db(); pts = []
     for r in d.puntos.find({"estado": {"$in": ["por_confirmar", "verificado"]}}):
@@ -121,7 +125,11 @@ def regenerar():
         for k in PRIVADOS: o.pop(k, None)
         pts.append(o)
     av = [{"texto": a["texto"], "caduca_en": a.get("caduca_en")} for a in d.avisos.find({"activo": 1})]
-    out = {"actualizado": now(), "avisos": av, "puntos": pts}
+    # Centros que terminaron su labor: solo lo necesario para agradecerles (sin teléfonos ni dirección)
+    fin = sorted(({"nombre": r["datos"].get("nombre", ""), "organizacion": r["datos"].get("organizacion", ""), "tipo": r["datos"].get("tipo", ""),
+                   "canton": r["datos"].get("canton", ""), "desde": (r["datos"].get("creado_en") or r.get("creado_en") or "")[:10],
+                   "hasta": dia_ec(r["datos"].get("finalizado_en"))} for r in d.puntos.find({"estado": "finalizado"})), key=lambda x: x["hasta"], reverse=True)
+    out = {"actualizado": now(), "avisos": av, "puntos": pts, "finalizados": fin}
     dst = os.path.join(PORTAL, "data", "publicado.json"); tmp = dst + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f: json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, dst)
@@ -519,9 +527,10 @@ class H(BaseHTTPRequestHandler):
         if not r: return self.out(404, {"error": "no existe"})
         if us["rol"] != "administrador":
             # El operador propone; solo un administrador publica o cierra (RF-A-02)
-            if nuevo not in ("borrador", "por_confirmar", "verificado"): return self.out(403, {"error": "un operador no puede cerrar ni borrar"})
+            if nuevo not in ("borrador", "por_confirmar", "verificado", "finalizado"): return self.out(403, {"error": "un operador no puede cerrar ni borrar"})
             if nuevo == "borrador": return self.cambiar_estado(us, pid, "borrador", d) if r["estado"] == "borrador" else self.out(403, {"error": "solo un administrador retira un punto publicado"})
-            f = faltan(r["datos"])
+            if nuevo == "finalizado" and r["estado"] not in ("por_confirmar", "verificado"): return self.out(409, {"error": "Solo un centro publicado puede finalizar."})
+            f = faltan(r["datos"]) if nuevo != "finalizado" else None
             if f: return self.out(422, {"error": "faltan campos obligatorios", "campos": f})
             if nuevo == "verificado" and (d.get("medio") not in MEDIOS or not str(d.get("con_quien", "")).strip()): return self.out(422, {"error": "verificar exige medio y con quién habló", "medios": MEDIOS})
             prop = {"estado": nuevo, "medio": d.get("medio"), "con_quien": str(d.get("con_quien", "")).strip()[:120], "por": us["correo"], "ts": now()}
@@ -537,6 +546,9 @@ class H(BaseHTTPRequestHandler):
         if not r: return self.out(404, {"error": "no existe"})
         o = dict(r["datos"]); antes = {"estado": r["estado"]}
         if nuevo in ("por_confirmar", "verificado") and faltan(o): return self.out(422, {"error": "faltan campos obligatorios", "campos": faltan(o)})
+        if nuevo == "finalizado":
+            if r["estado"] not in ("por_confirmar", "verificado"): return self.out(409, {"error": "Solo un centro publicado puede finalizar."})
+            o.update(finalizado_en=now(), finalizado_por=verificador or us["correo"])
         if nuevo == "verificado":
             if d.get("medio") not in MEDIOS or not str(d.get("con_quien", "")).strip(): return self.out(422, {"error": "verificar exige medio y con quién habló", "medios": MEDIOS})
             o.update(verificado_por=verificador or us["correo"], verificado_en=now(), verificado_medio=d["medio"], verificado_con=str(d["con_quien"]).strip()[:120])

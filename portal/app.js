@@ -2,7 +2,7 @@
 "use strict";
 var $ = function (i) { return document.getElementById(i); };
 var REPORT = "593996491082";
-var S = { view: "lista", cur: [], pts: [], avisos: [], T: null, me: null, sel: { p: "", k: "", r: "" }, loaded: null };
+var S = { view: "lista", cur: [], pts: [], avisos: [], fin: [], T: null, me: null, sel: { p: "", k: "", r: "" }, loaded: null };
 var LS = window.localStorage;
 /* Vista previa desde el panel: /?vista=<id> muestra solo esa ficha, tal como se verá (requiere sesión del panel) */
 var VISTA = (location.search.match(/[?&]vista=([\w-]+)/) || [])[1];
@@ -458,20 +458,32 @@ function stale(ts) {
   e.textContent = "Sin conexión. Se muestra la copia del " + (ts ? fechaHora(ts) : "último acceso") + ". Puede estar desactualizada: llame antes de ir.";
 }
 var t = VISTA ? get("/api/puntos/" + VISTA).then(function (p) { S.pts = [p]; S.avisos = []; vista(p); }) : get("data/publicado.json?t=" + Math.floor(Date.now() / 6e4)).then(function (d) {
-  S.pts = (d.puntos || []).filter(function (p) { return !pasado(p); }); S.avisos = d.avisos || []; ls("copia", d);
+  S.pts = (d.puntos || []).filter(function (p) { return !pasado(p); }); S.avisos = d.avisos || []; S.fin = d.finalizados || []; ls("copia", d);
 }).catch(function () {
   var d = ls("copia"); if (!d) throw 0;
-  S.pts = (d.puntos || []).filter(function (p) { return !pasado(p); }); S.avisos = d.avisos || []; stale(d.actualizado);
+  S.pts = (d.puntos || []).filter(function (p) { return !pasado(p); }); S.avisos = d.avisos || []; S.fin = d.finalizados || []; stale(d.actualizado);
 });
 var g = get("data/territorio.json").then(function (T) { S.T = T; }).catch(function () { S.T = { provincias: [], cantones: [], parroquias: [] }; });
 Promise.all([t, g]).then(function () {
   var saved = VISTA ? null : ls("loc");
   if (saved && saved.sel) { S.sel = saved.sel; if (saved.me) S.me = saved.me; }
-  syncSelects(); if (S.sel.k) $("fil").open = true; avisos(); chips(); needs(); render();
+  syncSelects(); if (S.sel.k) $("fil").open = true; avisos(); chips(); needs(); render(); gracias();
 }).catch(function () { $("list").innerHTML = VISTA ? '<div class="empty"><b>No se pudo cargar la vista previa.</b><br>Vuelva a ingresar al panel e intente de nuevo.</div>' : '<div class="empty"><b>No se pudo cargar el listado.</b><br>Revise su conexión e intente de nuevo.</div>'; });
+/* Centros que terminaron su labor: salen del listado y quedan aquí en agradecimiento */
+function gracias() {
+  var l = S.fin || [], e = $("gracias"); if (!e || VISTA) return;
+  e.hidden = !l.length; if (!l.length) return;
+  var md = function (f) { return f ? new Date(f + "T12:00:00-05:00").toLocaleDateString("es-EC", { day: "numeric", month: "long", timeZone: "America/Guayaquil" }) : ""; };
+  $("gn").textContent = l.length;
+  $("gl").innerHTML = l.map(function (p) {
+    var c = canton(p.canton), per = p.desde && p.hasta ? "Del " + md(p.desde) + " al " + md(p.hasta) : p.hasta ? "Hasta el " + md(p.hasta) : "";
+    return "<li><b>" + esc(p.nombre) + "</b>" + (p.organizacion && p.organizacion !== p.nombre ? '<span class="go">' + esc(p.organizacion) + "</span>" : "") +
+      '<span class="gm">' + esc([c && c.n, per].filter(Boolean).join(" · ")) + "</span></li>";
+  }).join("");
+}
 function vista(p) {
   document.body.classList.add("vista");
-  var n = { borrador: "Borrador: todavía NO aparece en el portal. Así se verá cuando se publique.", por_confirmar: "Publicado como «Por confirmar». Así lo ve la gente en el portal.", verificado: "Publicado. Así lo ve la gente en el portal.", cerrado: "Cerrado: NO aparece en el portal." }[p.estado] || "";
+  var n = { borrador: "Borrador: todavía NO aparece en el portal. Así se verá cuando se publique.", por_confirmar: "Publicado como «Por confirmar». Así lo ve la gente en el portal.", verificado: "Publicado. Así lo ve la gente en el portal.", cerrado: "Cerrado: NO aparece en el portal.", finalizado: "Finalizó: ya NO aparece en el listado; su nombre está en «Gracias»." }[p.estado] || "";
   if (pasado(p)) { n = "Sus fechas ya pasaron: NO aparece en el portal."; S.pts = [p]; }
   var b = document.createElement("div"); b.id = "vbar"; b.innerHTML = "<b>Vista previa</b> · " + esc(n);
   var m = document.querySelector("main"); m.insertBefore(b, m.firstChild);

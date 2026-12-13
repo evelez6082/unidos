@@ -42,7 +42,8 @@ docker compose exec -T mongo mongorestore --archive --gzip --drop < backups/acop
 1. El **operador** crea la ficha (borrador), llama al punto y **propone** pasarla a *por confirmar* o *verificado*, con medio y con quién habló.
 2. Un **administrador** aprueba la propuesta o despublica en un toque. Solo entonces aparece en el portal.
 3. Una verificación de más de 48 h se marca vencida en el panel y el portal la muestra como *por confirmar*.
-4. Toda creación, edición y cambio de estado queda en la colección `auditoria`. La API no ofrece ninguna ruta para editarla ni borrarla.
+4. Cuando un centro termina de recibir donaciones se marca **Finalizó** (el operador lo propone y un administrador lo confirma): sale del listado y del mapa, y su nombre, organización, cantón y fechas quedan en la sección «Gracias» del portal, sin teléfonos ni dirección. Los borradores que nunca se publicaron se pueden **eliminar** (la auditoría guarda una copia).
+5. Toda creación, edición y cambio de estado queda en la colección `auditoria`. La API no ofrece ninguna ruta para editarla ni borrarla.
 
 ## Registro de centros y visitas
 
